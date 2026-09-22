@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Check } from 'lucide-react';
 
 export default function EntryForm({ session }) {
   const { period } = useParams();
@@ -11,6 +11,7 @@ export default function EntryForm({ session }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const targets = { morning: 3, afternoon: 6, evening: 9 };
   const target = targets[period] || 3;
@@ -39,6 +40,33 @@ export default function EntryForm({ session }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const isUnsaved = entries.some(e => e !== '') && !showSuccess;
+    if (!isUnsaved) return;
+
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const handleLinkClick = (e) => {
+      const link = e.target.closest('a');
+      if (link && link.href) {
+        if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', handleLinkClick, { capture: true });
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', handleLinkClick, { capture: true });
+    };
+  }, [entries, showSuccess]);
 
   const handleEntryChange = (index, event) => {
     const newEntries = [...entries];
@@ -71,16 +99,31 @@ export default function EntryForm({ session }) {
       }, { onConflict: 'user_id,date,period' });
 
       if (error) throw error;
-      navigate('/');
+      
+      setShowSuccess(true);
+      setTimeout(() => navigate('/'), 1500);
     } catch (error) {
       console.error('Error saving entries:', error.message);
       alert('Failed to save entries. Please try again.');
-    } finally {
       setSaving(false);
     }
   };
 
   if (loading) return <div className="p-4 text-center">Loading...</div>;
+
+  if (showSuccess) {
+    return (
+      <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-sm animate-in fade-in duration-300">
+        <div className="bg-white p-8 rounded-3xl shadow-xl flex flex-col items-center gap-4 transform animate-in zoom-in-50 duration-500 border border-blue-100">
+          <div className="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center shadow-inner">
+            <Check size={40} strokeWidth={3} />
+          </div>
+          <h3 className="text-2xl font-bold text-slate-800">Tuyệt vời!</h3>
+          <p className="text-slate-500 font-medium">Bạn đã hoàn thành phiên {period}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!goal) {
     return (
@@ -99,17 +142,18 @@ export default function EntryForm({ session }) {
   return (
     <div className="space-y-6 pt-2">
       <div className="flex items-center space-x-2">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
+        <button 
+          onClick={() => {
+            if (entries.some(e => e !== '')) {
+              if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) return;
+            }
+            navigate(-1);
+          }} 
+          className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+        >
           <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <h2 className="text-2xl font-extrabold capitalize text-slate-900">{period} Session</h2>
-      </div>
-
-      <div className="bg-blue-50 p-5 rounded-3xl border border-blue-100">
-        <div className="inline-block bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3">
-          Your Goal
-        </div>
-        <p className="text-blue-900 font-semibold text-[15px] leading-relaxed">{goal.goal_text}</p>
       </div>
 
       <div className="space-y-4">
