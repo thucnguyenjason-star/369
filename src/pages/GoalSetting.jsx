@@ -269,7 +269,10 @@ export default function GoalSetting({ session }) {
         <div className="absolute inset-0 bg-black/30 bg-gradient-to-b from-transparent to-black/60 z-[10]" />
 
         {/* Content Layer */}
-        <div className="relative z-10 w-full px-6 pt-24 pb-10 flex flex-col items-start text-left h-full justify-start pointer-events-none">
+        <div 
+          className="relative z-10 w-full px-6 pb-10 flex flex-col items-start text-left h-full justify-start pointer-events-none"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 5rem)' }}
+        >
           
           {isEditing ? (
             <div className="w-full bg-black/40 backdrop-blur-md p-6 rounded-3xl border border-white/10 mt-4 pointer-events-auto">

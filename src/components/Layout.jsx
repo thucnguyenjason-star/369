@@ -2,9 +2,19 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Target, ListTodo, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
+import { useEffect } from 'react';
 
 export default function Layout() {
   const location = useLocation();
+  const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    if (isHome) {
+      document.body.style.backgroundColor = 'black';
+    } else {
+      document.body.style.backgroundColor = '#f8fafc'; // slate-50
+    }
+  }, [isHome]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -16,20 +26,24 @@ export default function Layout() {
     if (hour < 18) return 'Good Afternoon';
     return 'Good Evening';
   };
-  const isHome = location.pathname === '/';
 
   return (
-    <div className="h-[100dvh] bg-white flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 relative">
+    <div className={`h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 ${isHome ? 'bg-black' : 'bg-white'}`}>
       {/* Header */}
-      <header className={`px-6 py-5 flex justify-between items-center shrink-0 ${isHome ? 'absolute top-0 left-0 right-0 z-50 pt-8 bg-gradient-to-b from-black/80 to-transparent' : 'bg-white'}`}>
+      <header 
+        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${isHome ? '1.5rem' : '1.25rem'})` }}
+        className={`px-6 pb-5 flex justify-between items-center shrink-0 ${isHome ? 'absolute top-0 left-0 right-0 z-50 bg-gradient-to-b from-black/80 to-transparent' : 'bg-white'}`}
+      >
         <div>
           <h1 className={`text-2xl font-extrabold flex items-center gap-2 ${isHome ? 'text-white' : 'text-slate-900'}`}>
             {isHome ? 'Who are you becoming?' : getGreeting()}
             {!isHome && <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>}
           </h1>
-          <p className={`text-[11px] font-semibold uppercase tracking-wider mt-0.5 ${isHome ? 'text-white/70' : 'text-slate-400'}`}>
-            {format(new Date(), 'EEEE, MMMM d')}
-          </p>
+          {!isHome && (
+            <p className="text-[11px] font-semibold uppercase tracking-wider mt-0.5 text-slate-400">
+              {format(new Date(), 'EEEE, MMMM d')}
+            </p>
+          )}
         </div>
         <button 
           onClick={handleLogout} 
@@ -44,16 +58,19 @@ export default function Layout() {
       </header>
 
       {/* Main Content Area */}
-      <main className={`flex-1 overflow-y-auto relative ${isHome ? 'bg-black' : 'bg-slate-50/30 px-6 pb-6'}`}>
+      <main className={`flex-1 w-full h-full overflow-y-auto relative ${isHome ? 'bg-black' : 'bg-slate-50/30 px-6 pb-6'}`}>
         <Outlet />
       </main>
 
       {/* Bottom Navigation */}
-      <nav className={`flex justify-around py-4 px-6 shrink-0 ${
-        isHome 
-          ? 'absolute bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-12' 
-          : 'bg-white border-t border-slate-100'
-      }`}>
+      <nav 
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}
+        className={`flex justify-around px-6 shrink-0 ${
+          isHome 
+            ? 'absolute bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-12' 
+            : 'bg-white border-t border-slate-100 pt-4'
+        }`}
+      >
         <Link
           to="/"
           className={`flex flex-col items-center space-y-1.5 w-16 transition-colors ${
