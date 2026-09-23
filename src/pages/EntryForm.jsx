@@ -165,8 +165,25 @@ export default function EntryForm({ session }) {
             <div key={index} className="flex space-x-3 items-start">
               <span className="text-slate-300 font-bold w-6 text-right shrink-0 mt-3 text-sm">{index + 1}.</span>
               <textarea
+                id={`entry-${index}`}
                 value={text}
                 onChange={(e) => handleEntryChange(index, e)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const nextInput = document.getElementById(`entry-${index + 1}`);
+                    if (nextInput) {
+                      nextInput.focus();
+                      // Timeout ensures smooth scrolling runs after keyboard adjusts/focus is set
+                      setTimeout(() => {
+                        nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }, 100);
+                    } else {
+                      e.target.blur();
+                    }
+                  }
+                }}
+                enterKeyHint={index === entries.length - 1 ? "done" : "next"}
                 placeholder="Type your goal here..."
                 className="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[15px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
               />

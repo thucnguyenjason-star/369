@@ -42,6 +42,11 @@ export default function CropModal({ imageSrc, onCancel, onCropComplete }) {
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
   const [processing, setProcessing] = useState(false);
 
+  // Dynamic aspect ratio to match the app container exactly
+  const containerWidth = Math.min(window.innerWidth, 448); // max-w-md is 448px
+  const containerHeight = window.innerHeight;
+  const aspect = containerWidth / containerHeight;
+
   const onCropCompleteHandler = useCallback((croppedArea, croppedAreaPixels) => {
     setCroppedAreaPixels(croppedAreaPixels);
   }, []);
@@ -65,7 +70,7 @@ export default function CropModal({ imageSrc, onCancel, onCropComplete }) {
           image={imageSrc}
           crop={crop}
           zoom={zoom}
-          aspect={9 / 16} // Standard mobile aspect ratio
+          aspect={aspect}
           onCropChange={setCrop}
           onCropComplete={onCropCompleteHandler}
           onZoomChange={setZoom}

@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Home, Target, LogOut } from 'lucide-react';
+import { Target, ListTodo, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
 
@@ -51,7 +51,7 @@ export default function Layout() {
       {/* Bottom Navigation */}
       <nav className={`flex justify-around py-4 px-6 shrink-0 ${
         isHome 
-          ? 'absolute bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-black/90 via-black/60 to-transparent pb-8 pt-12' 
+          ? 'absolute bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-12' 
           : 'bg-white border-t border-slate-100'
       }`}>
         <Link
@@ -60,19 +60,19 @@ export default function Layout() {
             isHome ? 'text-white drop-shadow-md' : 'text-slate-400 hover:text-slate-600'
           }`}
         >
-          <Home size={24} strokeWidth={isHome ? 2.5 : 2} />
-          <span className="text-[11px] font-semibold">Home</span>
+          <Target size={24} strokeWidth={isHome ? 2.5 : 2} />
+          <span className="text-[11px] font-semibold">Goals</span>
         </Link>
         <Link
           to="/steps"
-          className={`flex flex-col items-center space-y-1.5 w-16 transition-colors ${
+          className={`flex flex-col items-center space-y-1.5 w-20 transition-colors ${
             location.pathname === '/steps' 
               ? 'text-blue-600' 
               : (isHome ? 'text-white/60 hover:text-white' : 'text-slate-400 hover:text-slate-600')
           }`}
         >
-          <Target size={24} strokeWidth={location.pathname === '/steps' ? 2.5 : 2} />
-          <span className="text-[11px] font-semibold">Steps</span>
+          <ListTodo size={24} strokeWidth={location.pathname === '/steps' ? 2.5 : 2} />
+          <span className="text-[11px] font-semibold">Action Steps</span>
         </Link>
       </nav>
     </div>
