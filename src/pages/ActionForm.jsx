@@ -50,7 +50,7 @@ export default function ActionForm({ session }) {
     const handleLinkClick = (e) => {
       const link = e.target.closest('a');
       if (link && link.href) {
-        if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) {
+        if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) {
           e.preventDefault();
         }
       }
@@ -105,8 +105,8 @@ export default function ActionForm({ session }) {
           <div className="w-20 h-20 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center shadow-inner">
             <Check size={40} strokeWidth={3} />
           </div>
-          <h3 className="text-2xl font-bold text-slate-800">Tuyệt vời!</h3>
-          <p className="text-slate-500 font-medium">Đã lưu hành động thành công</p>
+          <h3 className="text-2xl font-bold text-slate-800">Success!</h3>
+          <p className="text-slate-500 font-medium">Action steps saved successfully</p>
         </div>
       </div>
     );
@@ -118,7 +118,7 @@ export default function ActionForm({ session }) {
         <button 
           onClick={() => {
             if (content !== initialContent) {
-              if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) return;
+              if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) return;
             }
             navigate(-1);
           }} 

@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ChevronLeft, Check } from 'lucide-react';
+import { ChevronLeft, Check, ArrowDown } from 'lucide-react';
 
 export default function EntryForm({ session }) {
   const { period } = useParams();
@@ -32,7 +32,6 @@ export default function EntryForm({ session }) {
 
       if (error && error.code !== 'PGRST116') throw error;
       setGoal(data);
-      // Initialize empty strings for the required number of times
       setEntries(Array(target).fill(''));
     } catch (error) {
       console.error('Error fetching goal:', error.message);
@@ -53,7 +52,7 @@ export default function EntryForm({ session }) {
     const handleLinkClick = (e) => {
       const link = e.target.closest('a');
       if (link && link.href) {
-        if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) {
+        if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) {
           e.preventDefault();
         }
       }
@@ -73,16 +72,29 @@ export default function EntryForm({ session }) {
     newEntries[index] = event.target.value;
     setEntries(newEntries);
 
-    // Auto-resize textarea
     event.target.style.height = 'auto';
-    event.target.style.height = `${event.target.scrollHeight}px`;
+    event.target.style.height = event.target.scrollHeight + 'px';
+  };
+
+  const handleImport = (index) => {
+    const newEntries = [...entries];
+    newEntries[index] = newEntries[index - 1];
+    setEntries(newEntries);
+    
+    setTimeout(() => {
+      const el = document.getElementById('entry-' + index);
+      if (el) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+        el.focus();
+      }
+    }, 0);
   };
 
   const handleSave = async () => {
-    // Basic validation
     const completedCount = entries.filter((e) => e.trim().length > 0).length;
     if (completedCount < target) {
-      alert(`Please write your goal ${target} times before saving.`);
+      alert("Please write your goal " + target + " times before saving.");
       return;
     }
 
@@ -90,7 +102,6 @@ export default function EntryForm({ session }) {
     try {
       const today = new Date().toISOString().split('T')[0];
       
-      // Upsert entry for today and this period
       const { error } = await supabase.from('entries').upsert({
         user_id: session.user.id,
         date: today,
@@ -118,8 +129,8 @@ export default function EntryForm({ session }) {
           <div className="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center shadow-inner">
             <Check size={40} strokeWidth={3} />
           </div>
-          <h3 className="text-2xl font-bold text-slate-800">Tuyệt vời!</h3>
-          <p className="text-slate-500 font-medium">Bạn đã hoàn thành phiên {period}</p>
+          <h3 className="text-2xl font-bold text-slate-800">Success!</h3>
+          <p className="text-slate-500 font-medium">You have completed the {period} session</p>
         </div>
       </div>
     );
@@ -140,12 +151,12 @@ export default function EntryForm({ session }) {
   }
 
   return (
-    <div className="space-y-6 pt-2">
+    <div className="space-y-6 pt-2 pb-8 h-full overflow-y-auto no-scrollbar">
       <div className="flex items-center space-x-2">
         <button 
           onClick={() => {
             if (entries.some(e => e !== '')) {
-              if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) return;
+              if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) return;
             }
             navigate(-1);
           }} 
@@ -160,33 +171,44 @@ export default function EntryForm({ session }) {
         <p className="text-sm font-semibold text-slate-600">
           Write this goal {target} times:
         </p>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {entries.map((text, index) => (
             <div key={index} className="flex space-x-3 items-start">
               <span className="text-slate-300 font-bold w-6 text-right shrink-0 mt-3 text-sm">{index + 1}.</span>
-              <textarea
-                id={`entry-${index}`}
-                value={text}
-                onChange={(e) => handleEntryChange(index, e)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const nextInput = document.getElementById(`entry-${index + 1}`);
-                    if (nextInput) {
-                      nextInput.focus();
-                      // Timeout ensures smooth scrolling runs after keyboard adjusts/focus is set
-                      setTimeout(() => {
-                        nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      }, 100);
-                    } else {
-                      e.target.blur();
+              <div className="relative flex-1 group">
+                <textarea
+                  id={"entry-" + index}
+                  value={text}
+                  onChange={(e) => handleEntryChange(index, e)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const nextInput = document.getElementById("entry-" + (index + 1));
+                      if (nextInput) {
+                        nextInput.focus();
+                        setTimeout(() => {
+                          nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                      } else {
+                        e.target.blur();
+                      }
                     }
-                  }
-                }}
-                enterKeyHint={index === entries.length - 1 ? "done" : "next"}
-                placeholder="Type your goal here..."
-                className="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[15px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
-              />
+                  }}
+                  enterKeyHint={index === entries.length - 1 ? "done" : "next"}
+                  placeholder="Type your goal here..."
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[15px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
+                />
+                
+                {index > 0 && entries[index - 1].trim() && !text && (
+                  <button
+                    onClick={() => handleImport(index)}
+                    className="absolute right-2 top-2 p-1.5 text-blue-400 bg-blue-50 hover:bg-blue-100 hover:text-blue-600 rounded-lg transition-all animate-in zoom-in duration-200 flex items-center justify-center"
+                    title="Copy from above"
+                  >
+                    <ArrowDown size={18} strokeWidth={2.5} />
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
