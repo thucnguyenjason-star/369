@@ -1,12 +1,44 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
 export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState(null);
+  const [time, setTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getTimeState = () => {
+    const hour = time.getHours();
+    if (hour < 12) {
+      return { 
+        bgOuter: '#fffbeb',
+        bgInner: 'bg-gradient-to-b from-amber-50/80 to-slate-50',
+      };
+    }
+    if (hour < 18) {
+      return { 
+        bgOuter: '#fff7ed',
+        bgInner: 'bg-gradient-to-b from-orange-50/80 to-slate-50',
+      };
+    }
+    return { 
+      bgOuter: '#eef2ff',
+      bgInner: 'bg-gradient-to-b from-indigo-50/80 to-slate-50',
+    };
+  };
+
+  const timeState = getTimeState();
+
+  useEffect(() => {
+    document.body.style.backgroundColor = timeState.bgOuter;
+    document.body.style.transition = 'background-color 1s ease';
+  }, [timeState.bgOuter]);
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -14,20 +46,11 @@ export default function Auth() {
     setError(null);
 
     try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-        });
-        if (error) throw error;
-        alert('Check your email for the login link!');
-      }
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
     } catch (error) {
       setError(error.message);
     } finally {
@@ -36,61 +59,74 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
-        <h2 className="text-3xl font-bold text-center text-indigo-600 mb-8">
-          369 Method
-        </h2>
+    <div className={`h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 ${timeState.bgInner}`}>
+      <div className="flex-1 flex flex-col justify-center p-8">
+        
+        <div className="flex flex-col items-center justify-center mb-10">
+          <div className="w-24 h-24 shrink-0 rounded-3xl overflow-hidden shadow-sm flex items-center justify-center mb-5 bg-white p-1">
+            <img src="/favicon.jpg" alt="Steps Logo" className="w-full h-full object-cover rounded-2xl" />
+          </div>
+          <h2 
+            className="text-5xl font-black tracking-tight bg-cover bg-center text-transparent bg-clip-text"
+            style={{ backgroundImage: "url('https://png.pngtree.com/thumb_back/fh260/background/20231105/pngtree-starry-night-a-black-textured-image-with-micro-relief-and-glitter-image_13741465.png')" }}
+          >
+            Steps
+          </h2>
+          <p className="text-slate-500 mt-2 font-medium text-[15px] text-center px-4">
+            "When you want something, all the universe conspires in helping you to achieve it"
+          </p>
+        </div>
         
         {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-4">
+          <div className="bg-red-50 text-red-600 p-4 rounded-2xl text-sm mb-6 font-medium border border-red-100">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleAuth} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-              required
-            />
+        <form 
+          onSubmit={handleAuth} 
+          className="rounded-[32px] shadow-2xl bg-cover bg-center p-8 mt-4 border border-white/10"
+          style={{ backgroundImage: "url('https://png.pngtree.com/thumb_back/fh260/background/20231105/pngtree-starry-night-a-black-textured-image-with-micro-relief-and-glitter-image_13741465.png')" }}
+        >
+          <div className="space-y-6">
+            <div>
+              <label className="block text-[11px] font-bold text-white/60 mb-2 uppercase tracking-widest">
+                Email
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-2 py-2 bg-transparent outline-none text-white text-[16px] font-medium placeholder:text-white/30 border-b border-white/20 focus:border-white transition-colors"
+                style={{ WebkitTextFillColor: 'white', transition: 'background-color 5000s ease-in-out 0s' }}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-white/60 mb-2 uppercase tracking-widest">
+                Password
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-2 py-2 bg-transparent outline-none text-white text-[16px] font-medium placeholder:text-white/30 border-b border-white/20 focus:border-white transition-colors"
+                style={{ WebkitTextFillColor: 'white', transition: 'background-color 5000s ease-in-out 0s' }}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-transparent text-white py-4 font-medium text-[16px] hover:text-white/80 transition-colors disabled:opacity-50 mt-4"
+            >
+              {loading ? 'Logging in...' : 'Login'}
+            </button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-indigo-600 text-white py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
-          >
-            {loading ? 'Loading...' : (isLogin ? 'Login' : 'Sign Up')}
-          </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-gray-600">
-          {isLogin ? "Don't have an account? " : "Already have an account? "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-indigo-600 font-medium hover:underline"
-          >
-            {isLogin ? 'Sign Up' : 'Login'}
-          </button>
-        </p>
       </div>
     </div>
   );

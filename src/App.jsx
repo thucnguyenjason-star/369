@@ -40,9 +40,9 @@ function App() {
           <Route path="*" element={<Auth />} />
         ) : (
           <Route path="/" element={<Layout />}>
-            <Route index element={<GoalSetting session={session} />} />
+            <Route index element={<Dashboard session={session} />} />
+            <Route path="goal" element={<GoalSetting session={session} />} />
             <Route path="entry/:period" element={<EntryForm session={session} />} />
-            <Route path="steps" element={<Dashboard session={session} />} />
             <Route path="grateful" element={<GratefulForm session={session} />} />
             <Route path="action" element={<ActionForm session={session} />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,7 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ChevronLeft, Check, ArrowDown } from 'lucide-react';
+import { ChevronLeft, Check, ArrowDown, Pencil, Sun, Sunset, Moon } from 'lucide-react';
 
 export default function EntryForm({ session }) {
   const { period } = useParams();
@@ -31,7 +31,21 @@ export default function EntryForm({ session }) {
         .single();
 
       if (error && error.code !== 'PGRST116') throw error;
-      setGoal(data);
+      
+      let loadedText = '';
+      if (data) {
+        loadedText = data.goal_text;
+        if (!loadedText && data.bg_image_url) {
+          try {
+            const parsed = JSON.parse(data.bg_image_url);
+            if (Array.isArray(parsed)) {
+              loadedText = parsed.map(s => s.text).filter(Boolean).join('\n\n');
+            }
+          } catch (e) {}
+        }
+      }
+      
+      setGoal(loadedText || '');
       setEntries(Array(target).fill(''));
     } catch (error) {
       console.error('Error fetching goal:', error.message);
@@ -78,7 +92,11 @@ export default function EntryForm({ session }) {
 
   const handleImport = (index) => {
     const newEntries = [...entries];
-    newEntries[index] = newEntries[index - 1];
+    if (index === 0) {
+      newEntries[index] = goal;
+    } else {
+      newEntries[index] = newEntries[index - 1];
+    }
     setEntries(newEntries);
     
     setTimeout(() => {
@@ -150,27 +168,49 @@ export default function EntryForm({ session }) {
     );
   }
 
+  const getPeriodIcon = () => {
+    if (period === 'morning') return <Sun size={26} className="text-amber-500 mr-2 shrink-0" strokeWidth={2.5} />;
+    if (period === 'afternoon') return <Sunset size={26} className="text-orange-500 mr-2 shrink-0" strokeWidth={2.5} />;
+    if (period === 'evening') return <Moon size={26} className="text-indigo-500 mr-2 shrink-0" strokeWidth={2.5} />;
+    return null;
+  };
+
   return (
     <div className="space-y-6 pt-2 pb-8 h-full overflow-y-auto no-scrollbar">
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-1">
+          <button 
+            onClick={() => {
+              if (entries.some(e => e !== '')) {
+                if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) return;
+              }
+              navigate(-1);
+            }} 
+            className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors shrink-0"
+          >
+            <ChevronLeft size={24} strokeWidth={2.5} />
+          </button>
+          <div className="flex items-center">
+            {getPeriodIcon()}
+            <h2 className="text-2xl font-extrabold capitalize text-slate-900">{period} Session</h2>
+          </div>
+        </div>
         <button 
-          onClick={() => {
-            if (entries.some(e => e !== '')) {
-              if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) return;
-            }
-            navigate(-1);
-          }} 
-          className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+          onClick={() => navigate('/goal')}
+          className="p-2 -mr-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors"
+          title="Edit Goal"
         >
-          <ChevronLeft size={24} strokeWidth={2.5} />
+          <Pencil size={20} strokeWidth={2.5} />
         </button>
-        <h2 className="text-2xl font-extrabold capitalize text-slate-900">{period} Session</h2>
+      </div>
+
+      <div className="mb-6 mt-2 px-1">
+        <div className="text-[15px] font-medium text-slate-700 whitespace-pre-wrap leading-relaxed">
+          {goal}
+        </div>
       </div>
 
       <div className="space-y-4">
-        <p className="text-sm font-semibold text-slate-600">
-          Write this goal {target} times:
-        </p>
         <div className="space-y-4">
           {entries.map((text, index) => (
             <div key={index} className="flex space-x-3 items-start">
@@ -199,7 +239,7 @@ export default function EntryForm({ session }) {
                   className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[15px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
                 />
                 
-                {index > 0 && entries[index - 1].trim() && !text && (
+                {(index > 0 ? (entries[index - 1].trim() && !text) : (!text && goal)) && (
                   <button
                     onClick={() => handleImport(index)}
                     className="absolute right-2 top-2 p-1.5 text-blue-400 bg-blue-50 hover:bg-blue-100 hover:text-blue-600 rounded-lg transition-all animate-in zoom-in duration-200 flex items-center justify-center"

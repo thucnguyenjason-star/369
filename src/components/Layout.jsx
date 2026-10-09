@@ -1,85 +1,104 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Target, ListTodo, LogOut } from 'lucide-react';
+import { Target, ListTodo, LogOut, Sun, Sunset, Moon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { format } from 'date-fns';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function Layout() {
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const [time, setTime] = useState(new Date());
 
   useEffect(() => {
-    document.body.style.backgroundColor = '#f8fafc'; // slate-50
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
+
+  const getTimeState = () => {
+    const hour = time.getHours();
+    if (hour < 12) {
+      return { 
+        text: 'Good Morning', 
+        icon: Sun, 
+        iconColor: 'text-amber-500',
+        bgOuter: '#fffbeb', // amber-50
+        bgInner: 'bg-gradient-to-b from-amber-50/80 to-slate-50',
+        headerBg: 'bg-transparent'
+      };
+    }
+    if (hour < 18) {
+      return { 
+        text: 'Good Afternoon', 
+        icon: Sunset, 
+        iconColor: 'text-orange-500',
+        bgOuter: '#fff7ed', // orange-50
+        bgInner: 'bg-gradient-to-b from-orange-50/80 to-slate-50',
+        headerBg: 'bg-transparent'
+      };
+    }
+    return { 
+      text: 'Good Evening', 
+      icon: Moon, 
+      iconColor: 'text-indigo-500',
+      bgOuter: '#eef2ff', // indigo-50
+      bgInner: 'bg-gradient-to-b from-indigo-50/80 to-slate-50',
+      headerBg: 'bg-transparent'
+    };
+  };
+
+  const timeState = getTimeState();
+
+  useEffect(() => {
+    document.body.style.backgroundColor = timeState.bgOuter;
+    document.body.style.transition = 'background-color 1s ease';
+  }, [timeState.bgOuter]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning';
-    if (hour < 18) return 'Good Afternoon';
-    return 'Good Evening';
-  };
+  const showHeader = location.pathname === '/';
+  const Icon = timeState.icon;
 
   return (
-    <div className="h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 bg-white">
+    <div className={`h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 ${timeState.bgInner}`}>
       {/* Header */}
-      <header 
-        style={{ paddingTop: `calc(env(safe-area-inset-top) + 1.25rem)` }}
-        className="px-6 pb-5 flex justify-between items-center shrink-0 bg-white"
-      >
-        <div>
-          <h1 className="text-2xl font-extrabold flex items-center gap-2 text-slate-900">
-            {isHome ? 'Who are you becoming?' : getGreeting()}
-            {!isHome && <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>}
-          </h1>
-          {!isHome && (
-            <p className="text-[11px] font-semibold uppercase tracking-wider mt-0.5 text-slate-400">
-              {format(new Date(), 'EEEE, MMMM d')}
-            </p>
-          )}
-        </div>
-        <button 
-          onClick={handleLogout} 
-          className="w-10 h-10 flex items-center justify-center rounded-full transition-colors border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+      {showHeader && (
+        <header 
+          style={{ paddingTop: `calc(env(safe-area-inset-top) + 1.25rem)` }}
+          className={`px-6 pb-5 flex justify-between items-center shrink-0 ${timeState.headerBg}`}
         >
-          <LogOut size={18} strokeWidth={2.5} />
-        </button>
-      </header>
+          <div>
+            <h1 className="text-2xl font-extrabold flex items-center gap-2.5 text-slate-900">
+              <Icon size={26} strokeWidth={2.5} className={timeState.iconColor} />
+              {timeState.text}
+            </h1>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {format(time, 'EEEE, MMMM d')}
+              </p>
+              <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+              <p className="text-[11px] font-bold text-slate-500">
+                {format(time, 'h:mm a')}
+              </p>
+            </div>
+          </div>
+          <button 
+            onClick={handleLogout} 
+            className="p-2 transition-colors text-slate-400 hover:text-slate-600"
+          >
+            <LogOut size={20} strokeWidth={2.5} />
+          </button>
+        </header>
+      )}
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full h-full overflow-y-auto relative bg-slate-50/30 px-6 pb-6">
+      <main 
+        style={!showHeader ? { paddingTop: `calc(env(safe-area-inset-top) + 1.25rem)` } : {}}
+        className="flex-1 w-full overflow-y-auto relative bg-transparent px-6 pb-6 flex flex-col"
+      >
         <Outlet />
       </main>
-
-      {/* Bottom Navigation */}
-      <nav 
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}
-        className="flex justify-around px-6 shrink-0 bg-white border-t border-slate-100 pt-4"
-      >
-        <Link
-          to="/"
-          className={`flex flex-col items-center space-y-1.5 w-16 transition-colors ${
-            isHome ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <Target size={24} strokeWidth={isHome ? 2.5 : 2} />
-          <span className="text-[11px] font-semibold">Goals</span>
-        </Link>
-        <Link
-          to="/steps"
-          className={`flex flex-col items-center space-y-1.5 w-20 transition-colors ${
-            location.pathname === '/steps' 
-              ? 'text-blue-600' 
-              : 'text-slate-400 hover:text-slate-600'
-          }`}
-        >
-          <ListTodo size={24} strokeWidth={location.pathname === '/steps' ? 2.5 : 2} />
-          <span className="text-[11px] font-semibold">Action Steps</span>
-        </Link>
-      </nav>
     </div>
   );
 }

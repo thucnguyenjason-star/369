@@ -138,7 +138,6 @@ export default function GratefulForm({ session }) {
           <textarea
             value={content}
             onChange={handleInput}
-            placeholder="What are you grateful for today?&#10;1. &#10;2. &#10;3. "
             className="w-full bg-transparent text-slate-800 text-[15px] placeholder:text-slate-300 outline-none min-h-[160px] resize-none leading-relaxed overflow-hidden"
             required
           />

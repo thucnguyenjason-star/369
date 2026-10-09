@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { Check, Pencil, X } from 'lucide-react';
+import { Check, Pencil, X, ChevronLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export default function GoalSetting({ session }) {
+  const navigate = useNavigate();
   const [goalId, setGoalId] = useState(null);
   const [content, setContent] = useState('');
   const [initialContent, setInitialContent] = useState('');
@@ -127,6 +129,21 @@ export default function GoalSetting({ session }) {
 
   return (
     <div className={`pb-8 pt-2 relative ${isEditing ? 'h-full flex flex-col' : ''}`}>
+      <div className="flex items-center space-x-2 mb-4 shrink-0">
+        <button 
+          onClick={() => {
+            if (isEditing && content !== initialContent) {
+              if (!window.confirm('You have unsaved changes. Are you sure you want to leave?')) return;
+            }
+            navigate(-1);
+          }} 
+          className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+        >
+          <ChevronLeft size={24} strokeWidth={2.5} />
+        </button>
+        <h2 className="text-2xl font-extrabold text-slate-900">Your Goal</h2>
+      </div>
+
       {isEditing ? (
         <form onSubmit={handleSave} className="flex flex-col h-full space-y-5 animate-in fade-in duration-300">
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex-1 flex flex-col overflow-y-auto no-scrollbar">
