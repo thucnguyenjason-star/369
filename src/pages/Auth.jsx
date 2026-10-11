@@ -18,18 +18,18 @@ export default function Auth() {
     if (hour < 12) {
       return { 
         bgOuter: '#fffbeb',
-        bgInner: 'bg-gradient-to-b from-amber-50/80 to-slate-50',
+        bgInner: 'bg-gradient-to-b from-amber-50/90 via-amber-50/70 to-amber-50',
       };
     }
     if (hour < 18) {
       return { 
         bgOuter: '#fff7ed',
-        bgInner: 'bg-gradient-to-b from-orange-50/80 to-slate-50',
+        bgInner: 'bg-gradient-to-b from-orange-50/90 via-orange-50/70 to-orange-50',
       };
     }
     return { 
       bgOuter: '#eef2ff',
-      bgInner: 'bg-gradient-to-b from-indigo-50/80 to-slate-50',
+      bgInner: 'bg-gradient-to-b from-indigo-50/90 via-indigo-50/70 to-indigo-50',
     };
   };
 
@@ -64,7 +64,6 @@ export default function Auth() {
 
   return (
     <div 
-      style={{ minHeight: '100dvh' }}
       className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}
     >
       <div 

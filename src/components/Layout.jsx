@@ -22,7 +22,7 @@ export default function Layout() {
         icon: Sun, 
         iconColor: 'text-amber-500',
         bgOuter: '#fffbeb', // amber-50
-        bgInner: 'bg-gradient-to-b from-amber-50/80 to-slate-50',
+        bgInner: 'bg-gradient-to-b from-amber-50/90 via-amber-50/70 to-amber-50',
         headerBg: 'bg-transparent'
       };
     }
@@ -32,7 +32,7 @@ export default function Layout() {
         icon: Sunset, 
         iconColor: 'text-orange-500',
         bgOuter: '#fff7ed', // orange-50
-        bgInner: 'bg-gradient-to-b from-orange-50/80 to-slate-50',
+        bgInner: 'bg-gradient-to-b from-orange-50/90 via-orange-50/70 to-orange-50',
         headerBg: 'bg-transparent'
       };
     }
@@ -41,7 +41,7 @@ export default function Layout() {
       icon: Moon, 
       iconColor: 'text-indigo-500',
       bgOuter: '#eef2ff', // indigo-50
-      bgInner: 'bg-gradient-to-b from-indigo-50/80 to-slate-50',
+      bgInner: 'bg-gradient-to-b from-indigo-50/90 via-indigo-50/70 to-indigo-50',
       headerBg: 'bg-transparent'
     };
   };
@@ -66,7 +66,6 @@ export default function Layout() {
 
   return (
     <div 
-      style={{ minHeight: '100dvh' }}
       className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}
     >
       {/* Header */}
