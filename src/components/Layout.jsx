@@ -51,6 +51,8 @@ export default function Layout() {
   useEffect(() => {
     document.body.style.backgroundColor = timeState.bgOuter;
     document.documentElement.style.backgroundColor = timeState.bgOuter;
+    const rootEl = document.getElementById('root');
+    if (rootEl) rootEl.style.backgroundColor = timeState.bgOuter;
     const metaTheme = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', timeState.bgOuter);
   }, [timeState.bgOuter]);
@@ -63,7 +65,10 @@ export default function Layout() {
   const Icon = timeState.icon;
 
   return (
-    <div className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}>
+    <div 
+      style={{ minHeight: '100dvh' }}
+      className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}
+    >
       {/* Header */}
       {showHeader && (
         <header 
