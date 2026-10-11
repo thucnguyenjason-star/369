@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { ChevronLeft, Check, Sun, Sunset, Moon, Sparkles } from 'lucide-react';
+import { ChevronLeft, Check, Sun, Sunset, Moon } from 'lucide-react';
 
 export default function EntryForm({ session }) {
   const { period } = useParams();
@@ -25,7 +25,6 @@ export default function EntryForm({ session }) {
       badgeBg: 'bg-amber-50 text-amber-600',
       activeDot: 'bg-amber-500',
       btnClass: 'bg-amber-500 hover:bg-amber-600 shadow-amber-200',
-      helper: 'Start your day with clarity and strong intention.',
     },
     afternoon: {
       title: 'Afternoon Session',
@@ -34,7 +33,6 @@ export default function EntryForm({ session }) {
       badgeBg: 'bg-orange-50 text-orange-600',
       activeDot: 'bg-orange-500',
       btnClass: 'bg-orange-500 hover:bg-orange-600 shadow-orange-200',
-      helper: 'Refocus your energy and reinforce your manifestation.',
     },
     evening: {
       title: 'Evening Session',
@@ -43,7 +41,6 @@ export default function EntryForm({ session }) {
       badgeBg: 'bg-indigo-50 text-indigo-600',
       activeDot: 'bg-indigo-600',
       btnClass: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200',
-      helper: 'Anchor your belief before resting for the night.',
     },
   };
 
@@ -113,12 +110,6 @@ export default function EntryForm({ session }) {
       if (nextCount >= target) {
         setShowSuccess(true);
         setTimeout(() => navigate('/'), 1500);
-      } else {
-        setTimeout(() => {
-          if (textareaRef.current) {
-            textareaRef.current.focus();
-          }
-        }, 50);
       }
     } catch (error) {
       console.error('Error submitting entry:', error.message);
@@ -171,11 +162,12 @@ export default function EntryForm({ session }) {
   const isLast = count + 1 === target;
 
   return (
-    <div className="space-y-6 pt-2 pb-6 flex-1 flex flex-col">
+    <div className="space-y-5 pt-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <button
+            type="button"
             onClick={() => {
               if (text.trim()) {
                 if (!window.confirm('You have unsaved text. Are you sure you want to leave?')) return;
@@ -197,38 +189,24 @@ export default function EntryForm({ session }) {
         </span>
       </div>
 
-      {/* Progress Dots Indicator */}
-      <div className="bg-white/70 backdrop-blur-xs p-4 rounded-2xl border border-slate-100 shadow-xs space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-            <Sparkles size={14} className={theme.iconColor} />
-            Write by hand #{count + 1}
-          </span>
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            {count} of {target} completed
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {Array.from({ length: target }).map((_, i) => (
-            <div
-              key={i}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i < count
-                  ? `${theme.activeDot} scale-100`
-                  : i === count
-                  ? `${theme.activeDot} opacity-40 animate-pulse`
-                  : 'bg-slate-200'
-              }`}
-              style={{ flex: 1 }}
-            />
-          ))}
-        </div>
+      {/* Progress dashes only */}
+      <div className="flex items-center gap-1.5 px-0.5">
+        {Array.from({ length: target }).map((_, i) => (
+          <div
+            key={i}
+            className={`h-1.5 rounded-full transition-all duration-300 ${
+              i < count
+                ? theme.activeDot
+                : 'bg-slate-200'
+            }`}
+            style={{ flex: 1 }}
+          />
+        ))}
       </div>
 
-      {/* Main Single Input Area */}
-      <form onSubmit={handleSubmit} className="flex-1 flex flex-col space-y-4">
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 transition-all flex-1 flex flex-col">
+      {/* Main Single Input Area identical structure to Action & Gratitude */}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
           <textarea
             ref={textareaRef}
             value={text}
@@ -239,9 +217,9 @@ export default function EntryForm({ session }) {
                 handleSubmit();
               }
             }}
-            placeholder="Type your goal/affirmation completely by hand here..."
-            className="w-full flex-1 bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none resize-none leading-relaxed min-h-[160px]"
-            autoFocus
+            placeholder="Type your manifestation here..."
+            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[150px] resize-none leading-relaxed overflow-hidden"
+            required
           />
         </div>
 
@@ -255,7 +233,7 @@ export default function EntryForm({ session }) {
             <span>Saving...</span>
           ) : isLast ? (
             <>
-              <span>Complete Session ({count + 1}/{target})</span>
+              <span>Complete Session</span>
               <Check size={20} strokeWidth={3} />
             </>
           ) : (
