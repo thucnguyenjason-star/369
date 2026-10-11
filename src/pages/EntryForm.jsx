@@ -176,7 +176,7 @@ export default function EntryForm({ session }) {
   };
 
   return (
-    <div className="space-y-6 pt-2 pb-8 h-full overflow-y-auto no-scrollbar">
+    <div className="space-y-6 pt-2 pb-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-1">
           <button 
@@ -236,7 +236,7 @@ export default function EntryForm({ session }) {
                   }}
                   enterKeyHint={index === entries.length - 1 ? "done" : "next"}
                   placeholder="Type your goal here..."
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[15px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-[16px] text-slate-800 placeholder:text-slate-300 shadow-sm overflow-hidden min-h-[48px]"
                 />
                 
                 {(index > 0 ? (entries[index - 1].trim() && !text) : (!text && goal)) && (

@@ -50,7 +50,9 @@ export default function Layout() {
 
   useEffect(() => {
     document.body.style.backgroundColor = timeState.bgOuter;
-    document.body.style.transition = 'background-color 1s ease';
+    document.documentElement.style.backgroundColor = timeState.bgOuter;
+    const metaTheme = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', timeState.bgOuter);
   }, [timeState.bgOuter]);
 
   const handleLogout = async () => {
@@ -61,12 +63,16 @@ export default function Layout() {
   const Icon = timeState.icon;
 
   return (
-    <div className={`h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 ${timeState.bgInner}`}>
+    <div className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}>
       {/* Header */}
       {showHeader && (
         <header 
-          style={{ paddingTop: `calc(env(safe-area-inset-top) + 1.25rem)` }}
-          className={`px-6 pb-5 flex justify-between items-center shrink-0 ${timeState.headerBg}`}
+          style={{ 
+            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.875rem)',
+            paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 1.5rem)',
+            paddingRight: 'calc(env(safe-area-inset-right, 0px) + 1.5rem)'
+          }}
+          className={`pb-4 flex justify-between items-center shrink-0 ${timeState.headerBg}`}
         >
           <div>
             <h1 className="text-2xl font-extrabold flex items-center gap-2.5 text-slate-900">
@@ -85,7 +91,7 @@ export default function Layout() {
           </div>
           <button 
             onClick={handleLogout} 
-            className="p-2 transition-colors text-slate-400 hover:text-slate-600"
+            className="p-2 transition-colors text-slate-400 hover:text-slate-600 active:scale-95"
           >
             <LogOut size={20} strokeWidth={2.5} />
           </button>
@@ -94,8 +100,13 @@ export default function Layout() {
 
       {/* Main Content Area */}
       <main 
-        style={!showHeader ? { paddingTop: `calc(env(safe-area-inset-top) + 1.25rem)` } : {}}
-        className="flex-1 w-full overflow-y-auto relative bg-transparent px-6 pb-6 flex flex-col"
+        style={{
+          paddingTop: !showHeader ? 'calc(env(safe-area-inset-top, 0px) + 1rem)' : '0px',
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)',
+          paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 1.5rem)',
+          paddingRight: 'calc(env(safe-area-inset-right, 0px) + 1.5rem)',
+        }}
+        className="flex-1 w-full overflow-y-auto relative bg-transparent flex flex-col scroll-container"
       >
         <Outlet />
       </main>

@@ -37,7 +37,9 @@ export default function Auth() {
 
   useEffect(() => {
     document.body.style.backgroundColor = timeState.bgOuter;
-    document.body.style.transition = 'background-color 1s ease';
+    document.documentElement.style.backgroundColor = timeState.bgOuter;
+    const metaTheme = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', timeState.bgOuter);
   }, [timeState.bgOuter]);
 
   const handleAuth = async (e) => {
@@ -59,8 +61,16 @@ export default function Auth() {
   };
 
   return (
-    <div className={`h-full w-full relative flex flex-col max-w-md mx-auto shadow-2xl overflow-hidden text-slate-800 ${timeState.bgInner}`}>
-      <div className="flex-1 flex flex-col justify-center p-8">
+    <div className={`h-full w-full relative flex flex-col sm:max-w-md sm:mx-auto sm:shadow-2xl sm:rounded-[36px] overflow-hidden text-slate-800 ${timeState.bgInner}`}>
+      <div 
+        style={{
+          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1rem)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)',
+          paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 1.5rem)',
+          paddingRight: 'calc(env(safe-area-inset-right, 0px) + 1.5rem)',
+        }}
+        className="flex-1 flex flex-col justify-center"
+      >
         
         <div className="flex flex-col items-center justify-center mb-10">
           <div className="w-24 h-24 shrink-0 rounded-3xl overflow-hidden shadow-sm flex items-center justify-center mb-5 bg-white p-1">

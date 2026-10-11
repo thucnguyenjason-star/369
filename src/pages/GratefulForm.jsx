@@ -138,7 +138,7 @@ export default function GratefulForm({ session }) {
           <textarea
             value={content}
             onChange={handleInput}
-            className="w-full bg-transparent text-slate-800 text-[15px] placeholder:text-slate-300 outline-none min-h-[160px] resize-none leading-relaxed overflow-hidden"
+            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[160px] resize-none leading-relaxed overflow-hidden"
             required
           />
         </div>

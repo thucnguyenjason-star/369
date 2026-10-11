@@ -82,12 +82,15 @@ export default function Dashboard({ session }) {
       {/* Cards */}
       {view === 'periods' ? (
         <div className="flex-1 flex flex-col justify-center space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-16 relative">
-          <div className="absolute bottom-4 left-0 right-0 flex justify-center">
+          <div 
+            className="absolute left-0 right-0 flex justify-center"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
+          >
             <button 
               onClick={() => setView('main')}
-              className="p-2 text-slate-400 hover:text-slate-700 transition-colors"
+              className="p-3 text-slate-400 hover:text-slate-700 active:scale-95 transition-all"
             >
-              <ChevronLeft size={26} strokeWidth={3} />
+              <ChevronLeft size={28} strokeWidth={3} />
             </button>
           </div>
           

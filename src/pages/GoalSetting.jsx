@@ -157,7 +157,7 @@ export default function GoalSetting({ session }) {
               value={content}
               onChange={handleInput}
               placeholder="I am so happy and grateful now that..."
-              className="w-full bg-transparent text-slate-800 text-[15px] placeholder:text-slate-300 outline-none flex-1 resize-none leading-relaxed overflow-hidden"
+              className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none flex-1 resize-none leading-relaxed overflow-hidden"
               required
               autoFocus
             />
