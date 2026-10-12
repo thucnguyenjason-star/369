@@ -84,38 +84,59 @@ export default function EntryForm({ session }) {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
-    if (!text.trim() || saving) return;
+    const contentToSave = text.trim();
+    if (!contentToSave || saving) return;
 
-    setSaving(true);
     const nextCount = count + 1;
 
-    try {
-      const today = new Date().toISOString().split('T')[0];
+    // Instant optimistic update: update count and clear text immediately
+    setCount(nextCount);
+    setText('');
 
-      const { error } = await supabase.from('entries').upsert(
-        {
-          user_id: session.user.id,
-          date: today,
-          period: period,
-          count: nextCount,
-        },
-        { onConflict: 'user_id,date,period' }
-      );
+    // Ensure textarea remains focused synchronously so mobile keyboard stays open
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+    }
 
-      if (error) throw error;
+    if (nextCount >= target) {
+      setSaving(true);
+      try {
+        const today = new Date().toISOString().split('T')[0];
+        const { error } = await supabase.from('entries').upsert(
+          {
+            user_id: session.user.id,
+            date: today,
+            period: period,
+            count: nextCount,
+          },
+          { onConflict: 'user_id,date,period' }
+        );
 
-      setCount(nextCount);
-      setText('');
-
-      if (nextCount >= target) {
+        if (error) throw error;
         setShowSuccess(true);
         setTimeout(() => navigate('/'), 1500);
+      } catch (err) {
+        console.error('Error submitting final entry:', err.message);
+        alert('Failed to save your entry. Please try again.');
+        setSaving(false);
       }
-    } catch (error) {
-      console.error('Error submitting entry:', error.message);
-      alert('Failed to save your entry. Please try again.');
-    } finally {
-      setSaving(false);
+    } else {
+      // Save intermediate progress asynchronously in background
+      const today = new Date().toISOString().split('T')[0];
+      supabase
+        .from('entries')
+        .upsert(
+          {
+            user_id: session.user.id,
+            date: today,
+            period: period,
+            count: nextCount,
+          },
+          { onConflict: 'user_id,date,period' }
+        )
+        .then(({ error }) => {
+          if (error) console.error('Error saving entry progress:', error.message);
+        });
     }
   };
 
@@ -212,11 +233,12 @@ export default function EntryForm({ session }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 handleSubmit();
               }
             }}
+            enterKeyHint={isLast ? "done" : "send"}
             placeholder="Type your manifestation here..."
             className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[150px] resize-none leading-relaxed overflow-hidden"
             required
@@ -227,6 +249,11 @@ export default function EntryForm({ session }) {
         <button
           type="submit"
           disabled={saving || !text.trim()}
+          onPointerDown={(e) => {
+            // Prevent tapping the submit button from blurring textarea / hiding keyboard
+            e.preventDefault();
+          }}
+          onMouseDown={(e) => e.preventDefault()}
           className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 text-white transition-all shadow-lg active:scale-[0.98] disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 ${theme.btnClass}`}
         >
           {saving ? (
