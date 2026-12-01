@@ -12,18 +12,6 @@ import GratefulForm from './pages/GratefulForm';
 import ActionForm from './pages/ActionForm';
 
 function App() {
-  if (!supabase) {
-    return (
-      <main className="mx-auto max-w-lg p-6 pt-16 text-slate-800">
-        <h1 className="text-2xl font-bold">Steps 369</h1>
-        <p className="mt-3">Configure the Supabase project URL and publishable key to continue.</p>
-      </main>
-    );
-  }
-  return <ConnectedApp />;
-}
-
-function ConnectedApp() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
 
