@@ -1,16 +1,18 @@
-# React + Vite
+# Steps 369
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Ứng dụng ghi chép 369 với ba phiên mỗi ngày: 3 lượt sáng, 6 lượt chiều và 9 lượt tối. Mục Writing history hiển thị các lượt đã lưu theo ngày. Ngày thực hành tính theo múi giờ của thiết bị.
 
-Currently, two official plugins are available:
+## Cấu hình Supabase
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Chọn dự án Supabase sẽ lưu dữ liệu của Steps 369. Có thể chọn dự án dùng chung với WordDay.
+2. Trong SQL Editor của dự án đó, chạy lần lượt hai file trong `supabase/migrations` theo thứ tự tên. Nếu dùng file `bootstrap_369.sql` đính kèm thì chạy file đó một lần.
+3. Sao chép `.env.example` thành `.env.local`, điền Project URL và Publishable key từ hộp thoại Connect của chính dự án vừa chạy SQL. Cài hai biến này trên hosting nếu triển khai.
+4. Nếu dự án chưa có tài khoản đăng nhập, tạo người dùng có email và mật khẩu trong mục Authentication → Users. App hiện đăng nhập bằng email và mật khẩu.
 
-## React Compiler
+Migration tạo các bảng `entries`, `goals`, `actions`, `gratitudes`, giới hạn truy cập theo chủ sở hữu và lưu nội dung cùng số đếm trong một giao dịch.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Chạy và triển khai
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- Chạy `npm ci` và `npm run dev` để phát triển.
+- Chạy `npm run build` để tạo thư mục `dist`. Khi cấu hình hosting, chuyển các đường dẫn ứng dụng như `/history` về `index.html`.
+- Trên iPhone, mở URL HTTPS trong Safari rồi chọn Chia sẻ → Thêm vào màn hình chính. Dùng cùng tài khoản nếu muốn đồng bộ với máy tính.

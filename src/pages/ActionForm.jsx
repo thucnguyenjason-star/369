@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { localDate } from '../lib/localDate';
 import { ChevronLeft, Target, Check } from 'lucide-react';
 
 export default function ActionForm({ session }) {
@@ -18,7 +19,7 @@ export default function ActionForm({ session }) {
 
   const fetchTodayData = async () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const { data, error } = await supabase
         .from('actions')
         .select('*')
@@ -71,7 +72,7 @@ export default function ActionForm({ session }) {
 
     setSaving(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const { error } = await supabase.from('actions').upsert({
         user_id: session.user.id,
         date: today,
@@ -120,7 +121,7 @@ export default function ActionForm({ session }) {
             if (content !== initialContent) {
               if (!window.confirm("You have unsaved changes. Are you sure you want to leave?")) return;
             }
-            navigate(-1);
+            navigate('/');
           }} 
           className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
         >
@@ -133,7 +134,7 @@ export default function ActionForm({ session }) {
       </div>
 
       <form onSubmit={handleSave} className="space-y-5">
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
           <textarea
             value={content}
             onChange={handleInput}

@@ -90,9 +90,11 @@ export default function GoalSetting({ session }) {
       };
 
       if (goalId) {
-        await supabase.from('goals').update(payload).eq('id', goalId);
+        const { error } = await supabase.from('goals').update(payload).eq('id', goalId);
+        if (error) throw error;
       } else {
-        const { data } = await supabase.from('goals').insert([payload]).select().single();
+        const { data, error } = await supabase.from('goals').insert([payload]).select().single();
+        if (error) throw error;
         if (data) setGoalId(data.id);
       }
 
@@ -135,7 +137,7 @@ export default function GoalSetting({ session }) {
             if (isEditing && content !== initialContent) {
               if (!window.confirm('You have unsaved changes. Are you sure you want to leave?')) return;
             }
-            navigate(-1);
+            navigate('/');
           }} 
           className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
         >
@@ -146,7 +148,7 @@ export default function GoalSetting({ session }) {
 
       {isEditing ? (
         <form onSubmit={handleSave} className="flex flex-col h-full space-y-5 animate-in fade-in duration-300">
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex-1 flex flex-col overflow-y-auto no-scrollbar">
+          <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex-1 flex flex-col overflow-y-auto no-scrollbar">
             <textarea
               ref={(el) => {
                 if (el && content === initialContent) {

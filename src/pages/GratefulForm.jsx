@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { localDate } from '../lib/localDate';
 import { ChevronLeft, Heart, Check } from 'lucide-react';
 
 export default function GratefulForm({ session }) {
@@ -19,7 +20,7 @@ export default function GratefulForm({ session }) {
 
   const fetchTodayData = async () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const { data, error } = await supabase
         .from('gratitudes')
         .select('*')
@@ -72,7 +73,7 @@ export default function GratefulForm({ session }) {
 
     setSaving(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const { error } = await supabase.from('gratitudes').upsert({
         user_id: session.user.id,
         date: today,
@@ -121,7 +122,7 @@ export default function GratefulForm({ session }) {
             if (content !== initialContent) {
               if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) return;
             }
-            navigate(-1);
+            navigate('/');
           }} 
           className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
         >
@@ -134,7 +135,7 @@ export default function GratefulForm({ session }) {
       </div>
 
       <form onSubmit={handleSave} className="space-y-5">
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
           <textarea
             value={content}
             onChange={handleInput}

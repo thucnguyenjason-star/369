@@ -1,18 +1,30 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { localDate } from '../lib/localDate';
 import { ChevronLeft, Check, Sun, Sunset, Moon } from 'lucide-react';
 
 export default function EntryForm({ session }) {
   const { period } = useParams();
+  if (!['morning', 'afternoon', 'evening'].includes(period)) {
+    return <Navigate to="/" replace />;
+  }
+  return <WritingSession key={period} session={session} period={period} />;
+}
+
+function WritingSession({ session, period }) {
   const navigate = useNavigate();
   const textareaRef = useRef(null);
+  const pendingWrite = useRef(null);
+  const busy = useRef(false);
+  const [day, setDay] = useState(localDate);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [text, setText] = useState('');
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const targets = { morning: 3, afternoon: 6, evening: 9 };
   const target = targets[period] || 3;
@@ -49,23 +61,24 @@ export default function EntryForm({ session }) {
 
   useEffect(() => {
     fetchCurrentProgress();
-  }, [period]);
+  }, [period, day]);
 
   const fetchCurrentProgress = async () => {
+    setLoading(true);
+    setLoadFailed(false);
     try {
-      const today = new Date().toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('entries')
         .select('count')
         .eq('user_id', session.user.id)
-        .eq('date', today)
+        .eq('date', day)
         .eq('period', period)
         .maybeSingle();
 
       if (error && error.code !== 'PGRST116') throw error;
-      setCount(data?.count || 0);
+      setCount(data?.count ?? 0);
     } catch (error) {
-      console.error('Error fetching entry progress:', error.message);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -83,81 +96,65 @@ export default function EntryForm({ session }) {
   }, [text]);
 
   const handleSubmit = async (e) => {
-    if (e) e.preventDefault();
-    const contentToSave = text.trim();
-    if (!contentToSave || saving) return;
+    e?.preventDefault();
+    const content = text.trim();
+    if (!content || busy.current || count >= target) return;
 
-    const nextCount = count + 1;
-
-    // Instant optimistic update: update count and clear text immediately
-    setCount(nextCount);
-    setText('');
-
-    // Ensure textarea remains focused synchronously so mobile keyboard stays open
-    if (textareaRef.current) {
-      textareaRef.current.focus();
+    const today = localDate();
+    if (today !== day) {
+      pendingWrite.current = null;
+      setDay(today);
+      setErrorMessage('A new day has started. Review your writing and submit again.');
+      return;
     }
 
-    if (nextCount >= target) {
-      setSaving(true);
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        const { error } = await supabase.from('entries').upsert(
-          {
-            user_id: session.user.id,
-            date: today,
-            period: period,
-            count: nextCount,
-          },
-          { onConflict: 'user_id,date,period' }
-        );
+    if (pendingWrite.current?.content !== content || pendingWrite.current?.count !== count) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const id = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+      pendingWrite.current = { content, count, id };
+    }
 
-        if (error) throw error;
-        setShowSuccess(true);
-        setTimeout(() => navigate('/'), 1500);
-      } catch (err) {
-        console.error('Error submitting final entry:', err.message);
-        alert('Failed to save your entry. Please try again.');
-        setSaving(false);
+    busy.current = true;
+    setSaving(true);
+    setErrorMessage('');
+    textareaRef.current?.focus();
+    try {
+      const { data, error } = await supabase.rpc('save_369_writing', {
+        p_date: day,
+        p_period: period,
+        p_expected: count,
+        p_content: content,
+        p_request: pendingWrite.current.id,
+      });
+      if (error) throw error;
+      pendingWrite.current = null;
+      if (data === null) {
+        setErrorMessage('Progress changed on another device. Review the updated session.');
+        await fetchCurrentProgress();
+        return;
       }
-    } else {
-      // Save intermediate progress asynchronously in background
-      const today = new Date().toISOString().split('T')[0];
-      supabase
-        .from('entries')
-        .upsert(
-          {
-            user_id: session.user.id,
-            date: today,
-            period: period,
-            count: nextCount,
-          },
-          { onConflict: 'user_id,date,period' }
-        )
-        .then(({ error }) => {
-          if (error) console.error('Error saving entry progress:', error.message);
-        });
+      setCount(data);
+      setText('');
+    } catch (error) {
+      console.error('Error saving writing:', error.message);
+      setErrorMessage('Could not save your writing. Your text is still here. Try again.');
+    } finally {
+      busy.current = false;
+      setSaving(false);
     }
   };
 
-  if (loading) {
-    return <div className="p-8 text-center text-slate-400 font-medium">Loading session...</div>;
+  if (loadFailed) {
+    return <div className="p-4" role="alert">Could not load this session.{' '}
+      <button className="underline" onClick={fetchCurrentProgress}>Try again</button>
+    </div>;
   }
 
-  if (showSuccess) {
-    return (
-      <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-sm animate-in fade-in duration-300">
-        <div className="bg-white p-8 rounded-3xl shadow-xl flex flex-col items-center gap-4 transform animate-in zoom-in-50 duration-500 border border-emerald-100">
-          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-inner">
-            <Check size={40} strokeWidth={3} />
-          </div>
-          <h3 className="text-2xl font-bold text-slate-800">Done!</h3>
-          <p className="text-slate-500 font-medium text-center">
-            Completed all {target} times for {theme.title}
-          </p>
-        </div>
-      </div>
-    );
+  if (loading) {
+    return <div className="p-8 text-center text-slate-400 font-medium">Loading session...</div>;
   }
 
   if (count >= target) {
@@ -189,11 +186,13 @@ export default function EntryForm({ session }) {
         <div className="flex items-center space-x-2">
           <button
             type="button"
+            aria-label="Back to dashboard"
+            disabled={saving}
             onClick={() => {
               if (text.trim()) {
                 if (!window.confirm('You have unsaved text. Are you sure you want to leave?')) return;
               }
-              navigate(-1);
+              navigate('/');
             }}
             className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors shrink-0 active:scale-95"
           >
@@ -226,21 +225,25 @@ export default function EntryForm({ session }) {
       </div>
 
       {/* Main Single Input Area identical structure to Action & Gratitude */}
+      {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+        <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
           <textarea
+            aria-label="Your writing"
+            maxLength={2000}
+            readOnly={saving}
             ref={textareaRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSubmit();
               }
             }}
             enterKeyHint={isLast ? "done" : "send"}
             placeholder="Type your manifestation here..."
-            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[150px] resize-none leading-relaxed overflow-hidden"
+            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[150px] resize-none leading-relaxed overflow-y-auto"
             required
           />
         </div>
