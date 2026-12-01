@@ -10,19 +10,31 @@ const periods = [
 ];
 
 export default function History({ session }) {
+  const userId = session.user.id;
   const [date, setDate] = useState(localDate);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     if (!date) return;
     let active = true;
-    supabase.from('entries').select('period,count,writings')
-      .eq('user_id', session.user.id).eq('date', date)
-      .then(({ data, error }) => {
-        if (active) setResult({ date, rows: data ?? [], error });
+    Promise.all([
+      supabase.from('entries').select('period,count,writings').eq('user_id', userId).eq('date', date),
+      supabase.from('actions').select('content').eq('user_id', userId).eq('date', date).maybeSingle(),
+      supabase.from('gratitudes').select('content').eq('user_id', userId).eq('date', date).maybeSingle(),
+    ]).then(([entries, action, gratitude]) => {
+      if (!active) return;
+      setResult({
+        date,
+        rows: entries.data ?? [],
+        notes: [
+          { label: 'Action', content: action.data?.content },
+          { label: 'Gratitude', content: gratitude.data?.content },
+        ].filter(({ content }) => content?.trim()),
+        error: entries.error || action.error || gratitude.error,
       });
+    });
     return () => { active = false; };
-  }, [date, session.user.id]);
+  }, [date, userId]);
 
   const current = result?.date === date ? result : null;
   return (
@@ -32,14 +44,18 @@ export default function History({ session }) {
       <label className="block font-medium">
         Date
         <input type="date" value={date} max={localDate()} onChange={(event) => {
-          setResult(null);
-          setDate(event.target.value);
+          if (event.target.value !== date) {
+            setResult(null);
+            setDate(event.target.value);
+          }
         }} className="ml-3 rounded-xl border border-slate-300 bg-white p-2" />
       </label>
       {date && !current && <p role="status">Loading history…</p>}
-      {current?.error && <p role="alert">Could not load writing history.</p>}
-      {current && !current.error && !current.rows.length && <p>No sessions recorded for this date.</p>}
-      {current && !current.error && current.rows.length > 0 && periods.map(([id, name, target]) => {
+      {current?.error && <p role="alert">Could not load some of the history for this date.</p>}
+      {current && !current.error && !current.rows.length && !current.notes.length && (
+        <p>No writing or journal entries for this date.</p>
+      )}
+      {current?.rows.length > 0 && periods.map(([id, name, target]) => {
         const row = current.rows.find((entry) => entry.period === id);
         const writings = Object.entries(row?.writings ?? {}).sort(([a], [b]) => Number(a) - Number(b));
         return (
@@ -55,6 +71,12 @@ export default function History({ session }) {
           </section>
         );
       })}
+      {current?.notes.map(({ label, content }) => (
+        <section key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 className="font-bold">{label}</h2>
+          <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{content}</p>
+        </section>
+      ))}
     </div>
   );
 }

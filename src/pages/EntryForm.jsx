@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import SessionGoal from '../components/SessionGoal';
 import { localDate } from '../lib/localDate';
 import { ChevronLeft, Check, Sun, Sunset, Moon } from 'lucide-react';
 
@@ -36,7 +37,6 @@ function WritingSession({ session, period }) {
       iconColor: 'text-amber-500',
       badgeBg: 'bg-amber-50 text-amber-600',
       activeDot: 'bg-amber-500',
-      btnClass: 'bg-amber-500 hover:bg-amber-600 shadow-amber-200',
     },
     afternoon: {
       title: 'Afternoon Session',
@@ -44,7 +44,6 @@ function WritingSession({ session, period }) {
       iconColor: 'text-orange-500',
       badgeBg: 'bg-orange-50 text-orange-600',
       activeDot: 'bg-orange-500',
-      btnClass: 'bg-orange-500 hover:bg-orange-600 shadow-orange-200',
     },
     evening: {
       title: 'Evening Session',
@@ -52,7 +51,6 @@ function WritingSession({ session, period }) {
       iconColor: 'text-indigo-500',
       badgeBg: 'bg-indigo-50 text-indigo-600',
       activeDot: 'bg-indigo-600',
-      btnClass: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200',
     },
   };
 
@@ -157,22 +155,29 @@ function WritingSession({ session, period }) {
     return <div className="p-8 text-center text-slate-400 font-medium">Loading session...</div>;
   }
 
+  function confirmLeave() {
+    return !saving && (!text.trim() || window.confirm('You have unsaved text. Are you sure you want to leave?'));
+  }
+
   if (count >= target) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center space-y-4 py-12 animate-in fade-in">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-inner">
-          <Check size={40} strokeWidth={3} />
+      <div className="steps-editor-grid">
+        <SessionGoal userId={session.user.id} confirmLeave={confirmLeave} />
+        <div className="steps-writing-panel flex flex-col items-center justify-center space-y-4 py-12 animate-in fade-in">
+          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-inner">
+            <Check size={40} strokeWidth={3} />
+          </div>
+          <h3 className="text-2xl font-bold text-slate-800">Session Completed!</h3>
+          <p className="text-slate-500 font-medium text-center px-6">
+            You've written your manifestation {target} of {target} times for this session today.
+          </p>
+          <button
+            onClick={() => navigate('/')}
+            className="mt-4 px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all"
+          >
+            Back to Dashboard
+          </button>
         </div>
-        <h3 className="text-2xl font-bold text-slate-800">Session Completed!</h3>
-        <p className="text-slate-500 font-medium text-center px-6">
-          You've written your manifestation {target} of {target} times for this session today.
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-4 px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all"
-        >
-          Back to Dashboard
-        </button>
       </div>
     );
   }
@@ -180,7 +185,7 @@ function WritingSession({ session, period }) {
   const isLast = count + 1 === target;
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="steps-editor">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
@@ -189,10 +194,7 @@ function WritingSession({ session, period }) {
             aria-label="Back to dashboard"
             disabled={saving}
             onClick={() => {
-              if (text.trim()) {
-                if (!window.confirm('You have unsaved text. Are you sure you want to leave?')) return;
-              }
-              navigate('/');
+              if (confirmLeave()) navigate('/');
             }}
             className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors shrink-0 active:scale-95"
           >
@@ -224,55 +226,58 @@ function WritingSession({ session, period }) {
         ))}
       </div>
 
-      {/* Main Single Input Area identical structure to Action & Gratitude */}
       {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
-          <textarea
-            aria-label="Your writing"
-            maxLength={2000}
-            readOnly={saving}
-            ref={textareaRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSubmit();
-              }
-            }}
-            enterKeyHint={isLast ? "done" : "send"}
-            placeholder="Type your manifestation here..."
-            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[150px] resize-none leading-relaxed overflow-y-auto"
-            required
-          />
-        </div>
+      <div className="steps-editor-grid">
+        <SessionGoal userId={session.user.id} confirmLeave={confirmLeave} />
+        <form onSubmit={handleSubmit} className="steps-writing-panel">
+          <div className="steps-writing-field">
+            <textarea
+              aria-label="Your writing"
+              maxLength={2000}
+              readOnly={saving}
+              ref={textareaRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              enterKeyHint={isLast ? "done" : "send"}
+              placeholder="Type your manifestation here..."
+              required
+            />
+          </div>
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={saving || !text.trim()}
-          onPointerDown={(e) => {
-            // Prevent tapping the submit button from blurring textarea / hiding keyboard
-            e.preventDefault();
-          }}
-          onMouseDown={(e) => e.preventDefault()}
-          className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 text-white transition-all shadow-lg active:scale-[0.98] disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 ${theme.btnClass}`}
-        >
-          {saving ? (
-            <span>Saving...</span>
-          ) : isLast ? (
-            <>
-              <span>Complete Session</span>
-              <Check size={20} strokeWidth={3} />
-            </>
-          ) : (
-            <>
-              <span>Submit #{count + 1}</span>
-            </>
-          )}
-        </button>
-      </form>
+          <div className="steps-writing-footer">
+            <span className="steps-writing-hint">Shift + Enter for a new line</span>
+            <button
+              type="submit"
+              disabled={saving || !text.trim()}
+              onPointerDown={(e) => {
+                // Prevent tapping the submit button from blurring textarea / hiding keyboard
+                e.preventDefault();
+              }}
+              onMouseDown={(e) => e.preventDefault()}
+              className="steps-writing-submit"
+            >
+              {saving ? (
+                <span>Saving...</span>
+              ) : isLast ? (
+                <>
+                  <span>Complete Session</span>
+                  <Check size={20} strokeWidth={3} />
+                </>
+              ) : (
+                <>
+                  <span>Submit #{count + 1}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { fetchLatestGoal, readGoal } from '../lib/goals';
 import { supabase } from '../lib/supabase';
 import { Check, Pencil, X, ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -22,39 +23,13 @@ export default function GoalSetting({ session }) {
 
   const fetchGoal = async () => {
     try {
-      const { data, error } = await supabase
-        .from('goals')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-        
+      const { data, error } = await fetchLatestGoal(session.user.id);
       if (error && error.code !== 'PGRST116') throw error;
-      
+
       if (data) {
+        const { text: loadedText, slides } = readGoal(data);
         setGoalId(data.id);
-        
-        // Parse legacy slides
-        let parsedSlides = [{ url: null, text: '' }];
-        if (data.bg_image_url) {
-          try {
-            const parsed = JSON.parse(data.bg_image_url);
-            if (Array.isArray(parsed)) {
-              parsedSlides = parsed;
-              setLegacySlides(parsed);
-            }
-          } catch (e) {
-            console.error('Error parsing legacy slides', e);
-          }
-        }
-        
-        // Prefer goal_text, fallback to combining text from all legacy slides
-        let loadedText = data.goal_text;
-        if (!loadedText && Array.isArray(parsedSlides)) {
-          loadedText = parsedSlides.map(s => s.text).filter(Boolean).join('\n\n');
-        }
-        
+        setLegacySlides(slides);
         setContent(loadedText || '');
         setInitialContent(loadedText || '');
       }
@@ -130,8 +105,8 @@ export default function GoalSetting({ session }) {
   }
 
   return (
-    <div className={`pb-8 pt-2 relative ${isEditing ? 'h-full flex flex-col' : ''}`}>
-      <div className="flex items-center space-x-2 mb-4 shrink-0">
+    <div className="steps-editor">
+      <div className="flex items-center space-x-2 shrink-0">
         <button 
           onClick={() => {
             if (isEditing && content !== initialContent) {
@@ -147,8 +122,8 @@ export default function GoalSetting({ session }) {
       </div>
 
       {isEditing ? (
-        <form onSubmit={handleSave} className="flex flex-col h-full space-y-5 animate-in fade-in duration-300">
-          <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex-1 flex flex-col overflow-y-auto no-scrollbar">
+        <form onSubmit={handleSave} className="steps-writing-panel">
+          <div className="steps-writing-field">
             <textarea
               ref={(el) => {
                 if (el && content === initialContent) {
@@ -159,15 +134,16 @@ export default function GoalSetting({ session }) {
               value={content}
               onChange={handleInput}
               placeholder="I am so happy and grateful now that..."
-              className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none flex-1 resize-none leading-relaxed overflow-hidden"
+              aria-label="Your goal"
               required
               autoFocus
             />
           </div>
 
-          <div className="flex gap-3 shrink-0">
+          <div className="steps-writing-footer">
             <button
               type="button"
+              aria-label="Cancel editing"
               onClick={() => {
                 setContent(initialContent);
                 setIsEditing(false);
@@ -179,7 +155,7 @@ export default function GoalSetting({ session }) {
             <button
               type="submit"
               disabled={saving || !content.trim() || content === initialContent}
-              className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200 disabled:opacity-50"
+              className="steps-writing-submit"
             >
               {saving ? 'Saving...' : 'Save Goal'} 
               {!saving && <Check size={20} strokeWidth={3} />}
@@ -187,8 +163,8 @@ export default function GoalSetting({ session }) {
           </div>
         </form>
       ) : (
-        <div className="animate-in fade-in duration-300">
-          <div className="py-4 px-2">
+        <div className="steps-writing-panel">
+          <div className="steps-goal-content">
             {content ? (
               <div className="text-slate-700 leading-relaxed font-medium text-[15px]">
                 {content.split('\n').map((line, i) => {
@@ -214,10 +190,10 @@ export default function GoalSetting({ session }) {
             )}
           </div>
           
-          <div className="pt-8 pb-4">
+          <div className="steps-writing-footer">
             <button
               onClick={() => setIsEditing(true)}
-              className="w-full py-3.5 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors"
+              className="steps-writing-submit"
             >
               <Pencil size={18} /> Edit Goals
             </button>

@@ -114,7 +114,7 @@ export default function ActionForm({ session }) {
   }
 
   return (
-    <div className="space-y-6 pt-2">
+    <div className="steps-editor">
       <div className="flex items-center space-x-2">
         <button 
           onClick={() => {
@@ -133,23 +133,26 @@ export default function ActionForm({ session }) {
         </h2>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-5">
-        <div className="steps-writing-field bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+      <form onSubmit={handleSave} className="steps-writing-panel">
+        <div className="steps-writing-field">
           <textarea
             value={content}
             onChange={handleInput}
-            className="w-full bg-transparent text-slate-800 text-[16px] placeholder:text-slate-300 outline-none min-h-[160px] resize-none leading-relaxed overflow-hidden"
+            aria-label="Daily action"
+            placeholder="What step will you take toward your goal?"
             required
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={saving || !content.trim()}
-          className="w-full bg-emerald-500 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-200 disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save Action'}
-        </button>
+        <div className="steps-writing-footer">
+          <button
+            type="submit"
+            disabled={saving || !content.trim()}
+            className="steps-writing-submit"
+          >
+            {saving ? 'Saving...' : 'Save Action'}
+          </button>
+        </div>
       </form>
     </div>
   );
