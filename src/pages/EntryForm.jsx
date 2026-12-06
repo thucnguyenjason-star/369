@@ -1,7 +1,8 @@
+import TaskComplete from '../components/TaskComplete';
 import { useState, useEffect, useRef } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import SessionGoal from '../components/SessionGoal';
+import { fetchLatestGoal, readGoal } from '../lib/goals';
 import { localDate } from '../lib/localDate';
 import { ChevronLeft, Check, Sun, Sunset, Moon } from 'lucide-react';
 
@@ -16,6 +17,9 @@ export default function EntryForm({ session }) {
 function WritingSession({ session, period }) {
   const navigate = useNavigate();
   const textareaRef = useRef(null);
+  const guideRef = useRef(null);
+  const userId = session.user.id;
+  const [goal, setGoal] = useState('');
   const pendingWrite = useRef(null);
   const busy = useRef(false);
   const [day, setDay] = useState(localDate);
@@ -23,6 +27,25 @@ function WritingSession({ session, period }) {
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [text, setText] = useState('');
+  const typed = text.normalize('NFC');
+  const writingLimit = 2000;
+  const goalTooLong = goal.length > writingLimit;
+  const remainingGoal = goal.startsWith(typed) ? goal.slice(typed.length) : '';
+
+  useEffect(() => {
+    let active = true;
+    fetchLatestGoal(userId).then(({ data, error }) => {
+      if (active) setGoal(error ? '' : readGoal(data).text.trim().normalize('NFC'));
+    });
+    return () => { active = false; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (guideRef.current && textareaRef.current) {
+      guideRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  }, [text, remainingGoal]);
+
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -34,23 +57,14 @@ function WritingSession({ session, period }) {
     morning: {
       title: 'Morning Session',
       icon: Sun,
-      iconColor: 'text-amber-500',
-      badgeBg: 'bg-amber-50 text-amber-600',
-      activeDot: 'bg-amber-500',
     },
     afternoon: {
       title: 'Afternoon Session',
       icon: Sunset,
-      iconColor: 'text-orange-500',
-      badgeBg: 'bg-orange-50 text-orange-600',
-      activeDot: 'bg-orange-500',
     },
     evening: {
       title: 'Evening Session',
       icon: Moon,
-      iconColor: 'text-indigo-500',
-      badgeBg: 'bg-indigo-50 text-indigo-600',
-      activeDot: 'bg-indigo-600',
     },
   };
 
@@ -152,7 +166,7 @@ function WritingSession({ session, period }) {
   }
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-400 font-medium">Loading session...</div>;
+    return <div className="p-8 text-center text-slate-400 font-normal">Loading session...</div>;
   }
 
   function confirmLeave() {
@@ -160,26 +174,7 @@ function WritingSession({ session, period }) {
   }
 
   if (count >= target) {
-    return (
-      <div className="steps-editor-grid">
-        <SessionGoal userId={session.user.id} confirmLeave={confirmLeave} />
-        <div className="steps-writing-panel flex flex-col items-center justify-center space-y-4 py-12 animate-in fade-in">
-          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-inner">
-            <Check size={40} strokeWidth={3} />
-          </div>
-          <h3 className="text-2xl font-bold text-slate-800">Session Completed!</h3>
-          <p className="text-slate-500 font-medium text-center px-6">
-            You've written your manifestation {target} of {target} times for this session today.
-          </p>
-          <button
-            onClick={() => navigate('/')}
-            className="mt-4 px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-md active:scale-95 transition-all"
-          >
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
-    );
+    return <TaskComplete title={theme.title + " completed"} detail={`${target} of ${target} repetitions completed today`} />;
   }
 
   const isLast = count + 1 === target;
@@ -201,12 +196,12 @@ function WritingSession({ session, period }) {
             <ChevronLeft size={24} strokeWidth={2.5} />
           </button>
           <div className="flex items-center gap-2">
-            <PeriodIcon size={26} className={theme.iconColor} strokeWidth={2.5} />
-            <h2 className="text-2xl font-extrabold capitalize text-slate-900">{theme.title}</h2>
+            <PeriodIcon size={26} className="text-neutral-900" strokeWidth={2.5} />
+            <h2 className="text-2xl font-normal capitalize text-slate-900">{theme.title}</h2>
           </div>
         </div>
 
-        <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${theme.badgeBg}`}>
+        <span className="text-sm text-neutral-600 tabular-nums">
           {count + 1} / {target}
         </span>
       </div>
@@ -218,7 +213,7 @@ function WritingSession({ session, period }) {
             key={i}
             className={`h-1.5 rounded-full transition-all duration-300 ${
               i < count
-                ? theme.activeDot
+                ? 'bg-neutral-900'
                 : 'bg-slate-200'
             }`}
             style={{ flex: 1 }}
@@ -227,13 +222,20 @@ function WritingSession({ session, period }) {
       </div>
 
       {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
-      <div className="steps-editor-grid">
-        <SessionGoal userId={session.user.id} confirmLeave={confirmLeave} />
+      <div className="steps-editor">
         <form onSubmit={handleSubmit} className="steps-writing-panel">
-          <div className="steps-writing-field">
+          <div className="steps-writing-field steps-guided-field">
+            {goal && <p id="writing-goal" className="sr-only">Goal to retype: {goal}</p>}
+            <div ref={guideRef} className="steps-writing-guide" aria-hidden="true">
+              {remainingGoal && <><span>{text}</span>{remainingGoal}</>}
+            </div>
             <textarea
+              aria-describedby={goal ? 'writing-goal' : undefined}
+              onScroll={(event) => {
+                if (guideRef.current) guideRef.current.scrollTop = event.currentTarget.scrollTop;
+              }}
               aria-label="Your writing"
-              maxLength={2000}
+              maxLength={writingLimit}
               readOnly={saving}
               ref={textareaRef}
               value={text}
@@ -245,13 +247,29 @@ function WritingSession({ session, period }) {
                 }
               }}
               enterKeyHint={isLast ? "done" : "send"}
-              placeholder="Type your manifestation here..."
+              placeholder={goal ? undefined : "Type your manifestation here..."}
               required
             />
           </div>
 
+          {goalTooLong && (
+            <p id="goal-fill-limit" className="mx-4 mb-3 text-sm text-slate-600">
+              Fill goal supports up to {writingLimit} characters per repetition.
+            </p>
+          )}
           <div className="steps-writing-footer">
             <span className="steps-writing-hint">Shift + Enter for a new line</span>
+            {goal && (
+              <button
+                type="button"
+                className="steps-writing-submit"
+                disabled={saving || text === goal || goalTooLong}
+                aria-describedby={goalTooLong ? 'goal-fill-limit' : undefined}
+                onClick={() => setText(goal)}
+              >
+                Fill goal
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving || !text.trim()}

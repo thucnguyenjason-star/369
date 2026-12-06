@@ -9,7 +9,6 @@ import GoalSetting from './pages/GoalSetting';
 import History from './pages/History';
 
 import GratefulForm from './pages/GratefulForm';
-import ActionForm from './pages/ActionForm';
 
 function App() {
   const [session, setSession] = useState(null);
@@ -43,10 +42,9 @@ function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Dashboard session={session} />} />
             <Route path="history" element={<History session={session} />} />
-            <Route path="goal" element={<GoalSetting session={session} />} />
+            <Route path="goal" element={<><Dashboard session={session} /><GoalSetting session={session} /></>} />
             <Route path="entry/:period" element={<EntryForm session={session} />} />
             <Route path="grateful" element={<GratefulForm session={session} />} />
-            <Route path="action" element={<ActionForm session={session} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         )}

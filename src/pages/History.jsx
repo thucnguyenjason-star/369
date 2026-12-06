@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { readGratitude } from '../lib/gratitude';
 import { localDate } from '../lib/localDate';
 
 const periods = [
@@ -19,18 +20,16 @@ export default function History({ session }) {
     let active = true;
     Promise.all([
       supabase.from('entries').select('period,count,writings').eq('user_id', userId).eq('date', date),
-      supabase.from('actions').select('content').eq('user_id', userId).eq('date', date).maybeSingle(),
       supabase.from('gratitudes').select('content').eq('user_id', userId).eq('date', date).maybeSingle(),
-    ]).then(([entries, action, gratitude]) => {
+    ]).then(([entries, gratitude]) => {
       if (!active) return;
       setResult({
         date,
         rows: entries.data ?? [],
         notes: [
-          { label: 'Action', content: action.data?.content },
-          { label: 'Gratitude', content: gratitude.data?.content },
-        ].filter(({ content }) => content?.trim()),
-        error: entries.error || action.error || gratitude.error,
+          { label: 'Gratitude', content: readGratitude(gratitude.data?.content) },
+        ].filter(({ content }) => content.length),
+        error: entries.error || gratitude.error,
       });
     });
     return () => { active = false; };
@@ -38,18 +37,22 @@ export default function History({ session }) {
 
   const current = result?.date === date ? result : null;
   return (
-    <div className="space-y-4 pb-4">
-      <Link to="/" className="inline-flex min-h-11 items-center text-sm font-bold underline">Dashboard</Link>
-      <h1 className="text-2xl font-extrabold">Writing history</h1>
-      <label className="block font-medium">
-        Date
-        <input type="date" value={date} max={localDate()} onChange={(event) => {
-          if (event.target.value !== date) {
-            setResult(null);
-            setDate(event.target.value);
-          }
-        }} className="ml-3 rounded-xl border border-slate-300 bg-white p-2" />
-      </label>
+    <div className="steps-editor">
+      <div className="steps-day-heading steps-history-heading">
+        <div>
+          <Link to="/" className="steps-goal-link">Back</Link>
+          <h1>Writing history</h1>
+        </div>
+        <label className="block font-normal">
+          Date
+          <input type="date" value={date} max={localDate()} onChange={(event) => {
+            if (event.target.value !== date) {
+              setResult(null);
+              setDate(event.target.value);
+            }
+          }} className="ml-3 rounded-xl border border-slate-300 bg-white p-2" />
+        </label>
+      </div>
       {date && !current && <p role="status">Loading history…</p>}
       {current?.error && <p role="alert">Could not load some of the history for this date.</p>}
       {current && !current.error && !current.rows.length && !current.notes.length && (
@@ -57,12 +60,13 @@ export default function History({ session }) {
       )}
       {current?.rows.length > 0 && periods.map(([id, name, target]) => {
         const row = current.rows.find((entry) => entry.period === id);
+        if (!row) return null;
         const writings = Object.entries(row?.writings ?? {}).sort(([a], [b]) => Number(a) - Number(b));
         return (
-          <section key={id} className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h2 className="font-bold">{name} · {row?.count ?? 0}/{target}</h2>
+          <section key={id} className="steps-history-section">
+            <h2 className="font-normal">{name} · {row?.count ?? 0}/{target}</h2>
             {writings.length > 0 && (
-              <ol className="ml-5 mt-2 list-decimal space-y-2">
+              <ol className="ml-5 list-decimal space-y-2">
                 {writings.map(([slot, writing]) => (
                   <li key={slot} value={Number(slot)} className="whitespace-pre-wrap wrap-anywhere">{writing.text}</li>
                 ))}
@@ -72,9 +76,11 @@ export default function History({ session }) {
         );
       })}
       {current?.notes.map(({ label, content }) => (
-        <section key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
-          <h2 className="font-bold">{label}</h2>
-          <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{content}</p>
+        <section key={label} className="steps-history-section">
+          <h2 className="font-normal">{label}</h2>
+          <ol className="ml-5 list-decimal space-y-2">
+            {content.map((line, index) => <li key={index} className="whitespace-pre-wrap wrap-anywhere">{line}</li>)}
+          </ol>
         </section>
       ))}
     </div>

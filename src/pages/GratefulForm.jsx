@@ -1,157 +1,102 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Heart } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { localDate } from '../lib/localDate';
-import { ChevronLeft, Heart, Check } from 'lucide-react';
+import { gratitudeTarget, readGratitude, writeGratitude } from '../lib/gratitude';
+import TaskComplete from '../components/TaskComplete';
 
 export default function GratefulForm({ session }) {
-  const navigate = useNavigate();
-  
-  const [content, setContent] = useState('');
-  const [initialContent, setInitialContent] = useState('');
-  const [loading, setLoading] = useState(true);
+  const userId = session.user.id;
+  const [day, setDay] = useState(localDate);
+  const [record, setRecord] = useState(null);
+  const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const busy = useRef(false);
+  const field = useRef(null);
 
   useEffect(() => {
-    fetchTodayData();
-  }, []);
+    let active = true;
+    supabase.from('gratitudes').select('content').eq('user_id', userId).eq('date', day).maybeSingle()
+      .then(({ data, error }) => {
+        if (active) setRecord({ day, data, error });
+      });
+    return () => { active = false; };
+  }, [day, userId, attempt]);
 
-  const fetchTodayData = async () => {
-    try {
-      const today = localDate();
-      const { data, error } = await supabase
-        .from('gratitudes')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('date', today)
-        .maybeSingle();
-
-      if (error && error.code !== 'PGRST116') throw error;
-      if (data) {
-        setContent(data.content);
-        setInitialContent(data.content);
-      }
-    } catch (error) {
-      console.error('Error fetching gratitude:', error.message);
-    } finally {
-      setLoading(false);
+  const current = record?.day === day ? record : null;
+  const lines = readGratitude(current?.data?.content);
+  async function submit(event) {
+    event.preventDefault();
+    if (!current || current.error || busy.current || !text.trim() || lines.length >= gratitudeTarget) return;
+    const today = localDate();
+    if (day !== today) {
+      setDay(today);
+      setNotice('A new day has started. Review your entry and submit again.');
+      return;
     }
-  };
-
-  useEffect(() => {
-    const isUnsaved = content !== initialContent && !showSuccess;
-    if (!isUnsaved) return;
-
-    const handleBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-
-    const handleLinkClick = (e) => {
-      const link = e.target.closest('a');
-      if (link && link.href) {
-        if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) {
-          e.preventDefault();
-        }
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('click', handleLinkClick, { capture: true });
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('click', handleLinkClick, { capture: true });
-    };
-  }, [content, initialContent, showSuccess]);
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    if (!content.trim()) return;
-
+    busy.current = true;
     setSaving(true);
+    setNotice('');
+    const content = writeGratitude([...lines, text.trim()]);
     try {
-      const today = localDate();
-      const { error } = await supabase.from('gratitudes').upsert({
-        user_id: session.user.id,
-        date: today,
-        content: content,
-      }, { onConflict: 'user_id,date' });
-
-      if (error) throw error;
-      
-      setInitialContent(content);
-      setShowSuccess(true);
-      setTimeout(() => navigate('/'), 1500);
-    } catch (error) {
-      console.error('Error saving gratitude:', error.message);
-      alert('Failed to save. Please try again.');
+      const query = current.data
+        ? supabase.from('gratitudes').update({ content }).eq('user_id', userId).eq('date', day).eq('content', current.data.content)
+        : supabase.from('gratitudes').insert({ user_id: userId, date: day, content });
+      const { data, error } = await query.select('content').maybeSingle();
+      if (error && error.code !== '23505') throw error;
+      if (!data) {
+        setRecord(null);
+        setAttempt((value) => value + 1);
+        setNotice('Your progress changed on another device. Review it and try again.');
+        return;
+      }
+      setRecord({ day, data });
+      setText('');
+    } catch {
+      setNotice('Could not save. Your text is still here.');
+    } finally {
+      busy.current = false;
       setSaving(false);
     }
-  };
+  }
 
-  const handleInput = (e) => {
-    setContent(e.target.value);
-    e.target.style.height = 'auto';
-    e.target.style.height = `${e.target.scrollHeight}px`;
-  };
-
-  if (loading) return <div className="p-4 text-center text-slate-500">Loading...</div>;
-
-  if (showSuccess) {
-    return (
-      <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-sm animate-in fade-in duration-300">
-        <div className="bg-white p-8 rounded-3xl shadow-xl flex flex-col items-center gap-4 transform animate-in zoom-in-50 duration-500 border border-pink-100">
-          <div className="w-20 h-20 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center shadow-inner">
-            <Check size={40} strokeWidth={3} />
-          </div>
-          <h3 className="text-2xl font-bold text-slate-800">Tuyệt vời!</h3>
-          <p className="text-slate-500 font-medium">Đã lưu thành công</p>
-        </div>
-      </div>
-    );
+  if (!current) return <p role="status">Loading gratitude…</p>;
+  if (current.error) return <p role="alert">Could not load gratitude.{' '}
+    <button onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+  </p>;
+  if (lines.length >= gratitudeTarget) {
+    return <TaskComplete title="Gratitude completed" detail="3 of 3 entries completed today" />;
   }
 
   return (
     <div className="steps-editor">
-      <div className="flex items-center space-x-2">
-        <button 
-          onClick={() => {
-            if (content !== initialContent) {
-              if (!window.confirm("Bạn đang chỉnh sửa chưa lưu. Bạn có chắc chắn muốn thoát không?")) return;
-            }
-            navigate('/');
-          }} 
-          className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-        >
-          <ChevronLeft size={24} strokeWidth={2.5} />
-        </button>
-        <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-          Daily Gratitude
-          <Heart size={20} className="text-pink-500 fill-pink-500" />
-        </h2>
+      <div className="steps-day-heading">
+        <h1 className="flex items-center gap-2"><Heart size={22} /> Gratitude</h1>
+        <span className="text-sm text-neutral-600">{lines.length + 1} / {gratitudeTarget}</span>
       </div>
-
-      <form onSubmit={handleSave} className="steps-writing-panel">
+      <progress className="steps-gratitude-progress" value={lines.length} max={gratitudeTarget} aria-label="Gratitude progress" />
+      {notice && <p role="alert">{notice}</p>}
+      <form onSubmit={submit} className="steps-writing-panel">
         <div className="steps-writing-field">
-          <textarea
-            value={content}
-            onChange={handleInput}
-            aria-label="Gratitude"
-            placeholder="What are you grateful for today?"
-            required
-          />
+          <textarea ref={field} value={text} onChange={(event) => setText(event.target.value)}
+            readOnly={saving} required aria-label="Gratitude" placeholder="What are you grateful for?"
+            enterKeyHint="send" onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form.requestSubmit();
+              }
+            }} />
         </div>
-
         <div className="steps-writing-footer">
-          <button
-            type="submit"
-            disabled={saving || !content.trim()}
-            className="steps-writing-submit"
-          >
-            {saving ? 'Saving...' : 'Save Gratitude'}
+          <Link to="/" className="steps-writing-submit" onClick={(event) => {
+            if (saving || (text.trim() && !window.confirm('Leave without saving this entry?'))) event.preventDefault();
+          }}>Back</Link>
+          <button type="submit" className="steps-writing-submit" disabled={saving || !text.trim()}
+            onPointerDown={(event) => { if (document.activeElement === field.current) event.preventDefault(); }}>
+            {saving ? 'Saving…' : lines.length === gratitudeTarget - 1 ? 'Complete Gratitude' : 'Submit #' + (lines.length + 1)}
           </button>
         </div>
       </form>

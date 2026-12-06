@@ -1,0 +1,27 @@
+.steps-task-list {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+}
+.steps-task-link {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  margin-left: -10px;
+  color: #111;
+}
+.steps-task-symbol {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 5px white);
+}
+.steps-task-status {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  background: white;
+  border-radius: 50%;
+}
+.steps-task-link:hover .steps-task-symbol { opacity: .7; }

@@ -1,0 +1,52 @@
+.steps-dashboard > .steps-section, .steps-quote-spot { grid-area: 2 / 1; }
+.steps-quote-spot {
+  align-self: center;
+  justify-self: center;
+  width: min(38rem, calc(100% - 6.5rem));
+  text-align: center;
+  pointer-events: none;
+  color: #111;
+  text-shadow: 0 0 2px white, 0 0 7px white, 0 0 15px white;
+}
+.steps-quote-spot blockquote {
+  font-size: clamp(.95rem, 1.65vw, 1.3rem);
+  font-style: italic;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.steps-quote-controls { display: flex; align-items: center; justify-content: center; gap: .25rem; }
+.steps-quote-add {
+  grid-area: 3 / 1;
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  margin-left: -10px;
+  filter: drop-shadow(0 0 4px white);
+}
+.steps-quote-controls button, .steps-quote-heading button, .steps-quote-list button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+}
+.steps-quote-heading { display: flex; justify-content: space-between; align-items: center; }
+.steps-quote-heading h2 { font-size: 1.4rem; }
+.steps-quote-dialog label { display: block; margin-block: .8rem .3rem; }
+.steps-quote-dialog textarea {
+  width: 100%;
+  padding: .6rem;
+  border: 1px solid var(--steps-border);
+  border-radius: 6px;
+  resize: vertical;
+}
+.steps-quote-dialog .steps-quote-controls { justify-content: end; }
+.steps-quote-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .2rem;
+  border-top: 1px solid var(--steps-border);
+  padding-block: .25rem;
+}
+.steps-quote-list p { white-space: pre-wrap; overflow-wrap: anywhere; }
