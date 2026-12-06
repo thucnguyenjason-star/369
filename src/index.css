@@ -273,3 +273,12 @@ button:not(:disabled):hover, .steps-writing-submit:hover, .steps-goal-link:hover
 .steps-dashboard-actions svg {
   filter: drop-shadow(0 0 2px white) drop-shadow(0 0 4px white) drop-shadow(0 0 8px white);
 }
+
+.steps-greeting { display: flex; align-items: baseline; gap: .35em; }
+.steps-greeting svg {
+  flex: none;
+  width: .76em;
+  height: .76em;
+  align-self: center;
+  filter: drop-shadow(0 0 4px white) drop-shadow(0 0 7px white);
+}

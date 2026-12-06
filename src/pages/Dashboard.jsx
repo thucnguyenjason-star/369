@@ -75,7 +75,8 @@ export default function Dashboard({ session }) {
   const [year, month, day] = today.split('-').map(Number);
   const lunar = new LunarDate(year, month, day);
   const hour = now.getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+  const greetingTask = tasks[hour < 12 ? 0 : hour < 18 ? 1 : 2];
+  const GreetingIcon = greetingTask.Icon;
   const vegetarianDay = lunar.date === 1 || lunar.date === 15;
   const observances = dashboardObservances(month, day, lunar);
 
@@ -84,7 +85,7 @@ export default function Dashboard({ session }) {
       <header className="steps-dashboard-heading">
         <div className="steps-day-heading">
           <div>
-            <h1>{greeting}</h1>
+            <h1 className="steps-greeting"><GreetingIcon aria-hidden="true" /> <span>Good {greetingTask.title}</span></h1>
             <p className="steps-solar-date"><time dateTime={today}>{dateLabel}</time></p>
             <p>Lunar date {lunar.date}/{lunar.month}{lunar.isLeap ? ' (leap month)' : ''}{vegetarianDay ? ' (Vegetarian day)' : ''}</p>
             <p>{observances || 'No event today'}</p>
