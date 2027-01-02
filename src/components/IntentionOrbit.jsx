@@ -1,4 +1,6 @@
-﻿function Ring({ total, count, radius }) {
+﻿import { Star } from './CelestialGlyph';
+
+function Ring({ total, count, radius }) {
   const step = 360 / total;
   const filled = Math.min(count, total);
   return (
@@ -34,7 +36,7 @@ export default function IntentionOrbit({ target, count, pending }) {
           <g className="orbit-bloom">
             <circle cx="120" cy="120" r="90" />
             <circle cx="120" cy="120" r="90" />
-            <path d="M99 120l14 14 29-31" pathLength="1" strokeLinecap="round" strokeLinejoin="round" />
+            <g className="orbit-star"><Star center={120} scale={2} /></g>
           </g>
         )}
       </svg>

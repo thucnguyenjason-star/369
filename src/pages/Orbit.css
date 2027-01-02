@@ -1,4 +1,3 @@
-.steps-main:has(> .intention) { padding: 0; }
 .intention {
   --glass: #fffcf0b8;
   --line: #ffffff95;
@@ -8,7 +7,6 @@
   --serif: Georgia, 'Times New Roman', serif;
   position: relative;
   isolation: isolate;
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   color: var(--ink);
@@ -62,14 +60,16 @@
 .orbit-point.lit { fill: var(--light); stroke: white; filter: drop-shadow(0 0 5px var(--halo)); }
 .orbit-cursor, .intention-ring, .orbit-bloom circle { transform-origin: 120px 120px; }
 [data-complete=true] .orbit-cursor, .orbit-bloom circle { opacity: 0; }
-.orbit-bloom path { stroke-width: 3; stroke-dasharray: 1; }
-.intention .steps-writing-panel, .intention-finish a {
+.orbit-star {
+  color: var(--light);
+  transform-origin: 120px 120px;
+  filter: drop-shadow(0 0 8px var(--halo));
+}
+.intention .steps-writing-panel {
   border: 1px solid var(--line);
   background: var(--glass);
   backdrop-filter: blur(22px) saturate(115%);
   box-shadow: 0 16px 50px #06183320, inset 0 1px #ffffff24;
-}
-.intention .steps-writing-panel {
   width: min(100%, 670px);
   border-radius: 26px;
   padding: 0 clamp(15px, 3vw, 30px) 12px;
@@ -80,7 +80,7 @@
   outline: none;
   padding: 0;
   margin: clamp(16px, 3dvh, 28px) 0;
-  font: 400 clamp(19px, 1.65vw, 24px)/1.65 var(--serif);
+  font: 400 clamp(19px, 1.65vw, 24px)/1.65 var(--writing-font);
 }
 .intention .steps-writing-field textarea {
   color: inherit;
@@ -98,7 +98,6 @@
 .intention .steps-writing-panel:focus-within { border-color: var(--light); }
 .intention .steps-writing-footer { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding-top: 10px; gap: 6px; }
 .intention .steps-writing-hint { font-size: 12px; }
-.intention-finish a { font-size: 14px; border-radius: 40px; padding: 0 18px; }
 .intention .affirmation-action {
   display: grid;
   place-items: center;
@@ -108,19 +107,23 @@
   border-radius: 50%;
   color: inherit;
 }
-.intention .affirmation-action[type=submit] {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.intention .affirmation-action[type=submit]:enabled {
-  background: color-mix(in srgb, var(--ink) 84%, transparent);
-  color: #fffaf0;
-}
-.intention[data-period=evening] .affirmation-action[type=submit]:enabled { color: #152542; }
 .intention form [role=alert] { padding-top: 15px; font-size: 14px; }
 .intention-finish { text-align: center; }
 .intention-finish h2 { font: 400 clamp(27px, 4vw, 54px)/1.2 var(--serif); letter-spacing: -.035em; }
 .intention-finish p { font-size: 14px; margin: 10px 0 28px; }
-.intention-finish a { display: inline-flex; gap: 14px; align-items: center; min-height: 50px; padding-inline: 25px; }
+.intention-finish a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 50px;
+  padding-inline: 12px;
+  color: var(--glyph-ink);
+  font: 500 10px/1.2 system-ui;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+}
 
 @media (max-height: 550px) {
   .intention-stage { padding-bottom: 0; gap: 6px; }
@@ -132,12 +135,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .affirmation-reveal { animation: orbit-type 325ms ease-out; }
   .affirmation-sent { animation: affirmation-lift 340ms ease-out; }
-  .affirmation-action { transition: background-color .2s, color .2s, opacity .2s; }
+  .affirmation-action { transition: color .2s, opacity .2s; }
   .orbit-cursor { transition: transform .76s cubic-bezier(.25,.6,.25,1), opacity .4s; }
   .orbit-number strong, .intention-finish { animation: orbit-type .55s ease-out both; }
   .orbit-bloom circle { animation: orbit-wave 1.65s ease-out both; }
   .orbit-bloom circle:nth-child(2) { animation-delay: .3s; }
-  .orbit-bloom path { animation: orbit-check .75s ease-out both; }
+  .orbit-star { animation: orbit-ignite .75s ease-out both; }
   .intention-ring circle { transition: r .85s ease-in-out; }
   .intention-ring .orbit-arc { transition: r .85s ease-in-out, stroke-dashoffset .76s ease-out; }
   .intention-ring .orbit-point { transition: cy .85s ease-in-out, fill .45s, filter .6s; }
@@ -148,7 +151,10 @@
   from { opacity: .9; transform: scale(.7); }
   to { opacity: 0; transform: scale(1.38); }
 }
-@keyframes orbit-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes orbit-ignite {
+  from { opacity: 0; transform: scale(.45); }
+  65% { transform: scale(1.08); }
+}
 @media (orientation: landscape) and (max-height: 350px) {
   .intention-orbit { width: 24dvh; }
   .intention .steps-writing-panel { padding-bottom: 6px; }

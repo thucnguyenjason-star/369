@@ -3,12 +3,13 @@ import Landscape from './Landscape';
 import IntentionOrbit from '../components/IntentionOrbit';
 import './Orbit.css';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, Navigate, useParams, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useOutletContext, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { fetchLatestGoal, readGoal } from '../lib/goals';
 import { mobileViewport, viewportSize, waitForKeyboard } from '../lib/keyboardViewport';
 import { localDate } from '../lib/localDate';
-import { ArrowLeft, ArrowRight, ArrowUp, Quote } from 'lucide-react';
+import { useSubmitOnEnter } from '../lib/useSubmitOnEnter';
+import CelestialGlyph from '../components/CelestialGlyph';
 
 const targets = { morning: 3, afternoon: 6, evening: 9 };
 
@@ -22,6 +23,9 @@ export default function EntryForm({ session, onDailyComplete }) {
 
 function WritingSession({ session, period, onDailyComplete }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const setFlight = useOutletContext();
+  const leaving = useRef(false);
   const textareaRef = useRef(null);
   const restingViewport = useRef(null);
   const blurredAt = useRef(null);
@@ -40,6 +44,7 @@ function WritingSession({ session, period, onDailyComplete }) {
 
   const [text, setText] = useState('');
   const writingLimit = 2000;
+  const submitOnEnter = useSubmitOnEnter();
 
   function cancelFill() {
     fillRequest.current = null;
@@ -208,8 +213,18 @@ function WritingSession({ session, period, onDailyComplete }) {
     }
   };
 
-  function confirmLeave() {
-    return !saving && (!text.trim() || window.confirm('You have unsaved text. Are you sure you want to leave?'));
+  function returnHome(event) {
+    if (event.currentTarget.tagName === 'A' &&
+        (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event.preventDefault();
+    if (leaving.current || saving) return;
+    if (text.trim() && !window.confirm('You have unsaved text. Are you sure you want to leave?')) return;
+    leaving.current = true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigate('/');
+    } else {
+      setFlight({ source: pathname, target: '/' });
+    }
   }
 
   const isLast = count + 1 === target;
@@ -219,9 +234,8 @@ function WritingSession({ session, period, onDailyComplete }) {
       <Landscape period={period} />
       {editingGoal && <GoalSetting session={session} onDismiss={() => setEditingGoal(false)} />}
       <header className="intention-header">
-        <button type="button" aria-label="Back to dashboard" disabled={saving}
-          onClick={() => { if (confirmLeave()) navigate('/'); }}>
-          <ArrowLeft size={22} strokeWidth={1.5} />
+        <button type="button" aria-label="Back to dashboard" disabled={saving} onClick={returnHome}>
+          <CelestialGlyph name="back" size={22} />
         </button>
         <h1>{period} session</h1>
       </header>
@@ -239,7 +253,10 @@ function WritingSession({ session, period, onDailyComplete }) {
               <section className="intention-finish" role="status">
                 <h2>Your circle is complete.</h2>
                 <p>{target} of {target} repetitions completed today</p>
-                <Link to="/">Return to Home <ArrowRight size={18} /></Link>
+                <Link to="/" aria-label="Return to Home" onClick={returnHome}>
+                  <CelestialGlyph name="back" size={30} />
+                  Return
+                </Link>
               </section>
             ) : (
               <form onSubmit={handleSubmit} className="steps-writing-panel">
@@ -265,12 +282,7 @@ function WritingSession({ session, period, onDailyComplete }) {
                       cancelFill();
                       setText(event.target.value);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        handleSubmit();
-                      }
-                    }}
+                    {...submitOnEnter}
                     enterKeyHint={isLast ? "done" : "send"}
                     placeholder="Write your affirmation..."
                     required
@@ -281,7 +293,7 @@ function WritingSession({ session, period, onDailyComplete }) {
                   <span className="steps-writing-hint">Shift + Enter for a new line</span>
                   <button type="button" className="affirmation-action" title="Fill goal" aria-label="Fill goal"
                     disabled={saving || filling} onClick={fillGoal}>
-                    <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
+                    <CelestialGlyph name="goal" size={21} />
                   </button>
                   <button type="submit" className="affirmation-action"
                     title={isLast ? 'Complete session' : 'Submit affirmation'}
@@ -289,7 +301,7 @@ function WritingSession({ session, period, onDailyComplete }) {
                     disabled={saving || !text.trim()}
                     onPointerDown={event => event.preventDefault()}
                     onMouseDown={event => event.preventDefault()}>
-                    <ArrowUp size={22} strokeWidth={1.6} aria-hidden="true"
+                    <CelestialGlyph name="submit" size={22}
                       className={submitted ? 'affirmation-sent' : undefined}
                       onAnimationEnd={() => setSubmitted(false)} />
                   </button>

@@ -1,15 +1,12 @@
-﻿html:has(.goal-veil[open]) { overflow: hidden; }
-.goal-veil {
+﻿.goal-veil {
   --paper: #fff9ebd9;
   --field: #fffdf436;
   --rule: #ffffff91;
   --accent: #405f56;
   --on-accent: #fffbed;
   --goal-ink: #254542;
-  --room: calc(var(--goal-height) - max(12px, var(--safe-top)) - max(12px, var(--safe-bottom)));
-  position: fixed;
+  --room: calc(var(--view-height) - max(12px, var(--safe-top)) - max(12px, var(--safe-bottom)));
   container: goal-space / size;
-  inset: auto;
   margin: 0;
   max-width: none;
   max-height: none;
@@ -19,7 +16,6 @@
   background: transparent;
   color: var(--goal-ink);
   overflow: auto;
-  overscroll-behavior: contain;
 }
 .goal-veil[open] { display: flex; }
 .goal-veil::backdrop {
@@ -63,7 +59,7 @@
 .goal-glass textarea {
   display: block;
   width: 100%;
-  height: clamp(112px, calc(var(--goal-height) * .19), 175px);
+  height: clamp(112px, calc(var(--view-height) * .19), 175px);
   background: var(--field);
   color: inherit;
   caret-color: var(--accent);
@@ -72,7 +68,7 @@
   border-radius: 15px;
   padding: 15px;
   resize: none;
-  font: 400 clamp(19px, 2vw, 23px)/1.5 var(--serif);
+  font: 400 clamp(19px, 2vw, 23px)/1.5 var(--writing-font);
 }
 .goal-glass textarea:focus {
   outline: none;
@@ -101,21 +97,21 @@
   place-items: center;
   border-radius: 50%;
 }
-.goal-glass footer button[type=submit] { background: var(--accent); color: var(--on-accent); }
+.goal-glass footer button[type=submit] { color: var(--accent); }
 .goal-glass footer button:disabled { opacity: .48; }
 .goal-glass > p { margin-top: 14px; }
-.goal-veil[data-compact=true] .goal-glass { padding: 12px 18px; }
-.goal-veil[data-compact=true] header > svg { margin-bottom: 4px; }
-.goal-veil[data-compact=true] h2 { font-size: 28px; margin: 2px 0; }
-.goal-veil[data-compact=true] textarea { margin-top: 10px; height: clamp(62px, calc(var(--room) - 206px), 115px); padding: 8px 12px; }
-.goal-veil[data-compact=true] footer { margin-top: 9px; padding-top: 7px; }
+[data-compact=true] .goal-veil .goal-glass { padding: 12px 18px; }
+[data-compact=true] .goal-veil header > svg { margin-bottom: 4px; }
+[data-compact=true] .goal-veil h2 { font-size: 28px; margin: 2px 0; }
+[data-compact=true] .goal-veil textarea { margin-top: 10px; height: clamp(62px, calc(var(--room) - 206px), 115px); padding: 8px 12px; }
+[data-compact=true] .goal-veil footer { margin-top: 9px; padding-top: 7px; }
 @container goal-space (max-height: 265px) {
-  .goal-veil[data-compact=true] .goal-glass { padding: 8px 14px; }
-  .goal-veil[data-compact=true] header { display: grid; grid-template-columns: auto 1fr; align-items: center; }
-  .goal-veil[data-compact=true] header svg { grid-row: 1 / 4; margin: 0 8px 0 0; }
-  .goal-veil[data-compact=true] h2 { font-size: 23px; }
-  .goal-veil[data-compact=true] textarea { margin-top: 4px; height: clamp(54px, calc(var(--room) - 156px), 90px); }
-  .goal-veil[data-compact=true] footer { margin-top: 4px; padding-top: 4px; }
+  [data-compact=true] .goal-veil .goal-glass { padding: 8px 14px; }
+  [data-compact=true] .goal-veil header { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+  [data-compact=true] .goal-veil header svg { grid-row: 1 / 4; margin: 0 8px 0 0; }
+  [data-compact=true] .goal-veil h2 { font-size: 23px; }
+  [data-compact=true] .goal-veil textarea { margin-top: 4px; height: clamp(54px, calc(var(--room) - 156px), 90px); }
+  [data-compact=true] .goal-veil footer { margin-top: 4px; padding-top: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .goal-veil[open] .goal-glass { animation: goal-arrive 350ms ease-out both; }

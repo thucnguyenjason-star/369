@@ -1,11 +1,5 @@
-html.universe-locked, html.universe-locked body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-.universe-locked .universe { touch-action: none; }
 .universe {
-  position: fixed;
-  inset: 0;
+  touch-action: none;
   z-index: 100;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -22,7 +16,7 @@ html.universe-locked, html.universe-locked body {
 }
 .universe svg {
   position: relative;
-  width: min(100%, var(--universe-size, min(100dvh, 100vw)));
+  width: min(100%, var(--view-height), var(--view-width));
   max-height: 100%;
   overflow: visible;
 }

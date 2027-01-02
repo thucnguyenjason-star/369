@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { LunarDate } from 'vietnamese-lunar-calendar';
-import { Check, Heart, LogOut, Plus, Target, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import CelestialGlyph from '../components/CelestialGlyph';
+import { CosmicPortal } from '../components/CosmicPortal';
+import LivingOrbit from '../components/LivingOrbit';
 import { supabase } from '../lib/supabase';
 import { gratitudeTarget, readGratitude } from '../lib/gratitude';
 import { dashboardObservances } from '../lib/dashboardObservances';
@@ -11,10 +14,10 @@ import Landscape from './Landscape';
 import DashboardQuotes from '../components/DashboardQuotes';
 
 const tasks = [
-  { id: 'morning', title: 'Morning', endsAt: 12, target: 3 },
-  { id: 'afternoon', title: 'Afternoon', endsAt: 18, target: 6 },
-  { id: 'evening', title: 'Evening', target: 9 },
-  { id: 'gratitude', title: 'Gratitude', Icon: Heart, target: gratitudeTarget, path: '/grateful' },
+  { id: 'morning', title: 'Morning', endsAt: 12, target: 3, whisper: 'The art of beginning.' },
+  { id: 'afternoon', title: 'Afternoon', endsAt: 18, target: 6, whisper: 'Trust the unfolding.' },
+  { id: 'evening', title: 'Evening', target: 9, whisper: 'The beauty of surrender.' },
+  { id: 'gratitude', title: 'Gratitude', target: gratitudeTarget, path: '/grateful' },
 ];
 
 function clockSession(hour) {
@@ -22,23 +25,24 @@ function clockSession(hour) {
 }
 
 function TaskControl({ task, count, hour, selected, onSelect }) {
-  const { title, target, path, Icon, endsAt } = task;
+  const { title, target, path, endsAt } = task;
   const completed = count != null && count >= target;
   const late = count != null && !completed && endsAt != null && hour >= endsAt;
   const status = completed ? 'Completed' : late ? 'Past session time, still open' : '';
-  const StatusIcon = completed ? Check : late ? X : null;
   const label = status ? title + ' · ' + status : title;
   const symbol = (
     <span className="steps-task-symbol" aria-hidden="true">
-      {Icon ? <Icon size={26} strokeWidth={1.5} /> : <>{target}<small>{title}</small></>}
-      {StatusIcon && <StatusIcon className={completed ? 'task-done' : 'task-late'} size={14} strokeWidth={2.5} />}
+      {task.id === 'gratitude' ? <CelestialGlyph name="gratitude" size={26} /> : <>{target}<small>{title}</small></>}
+      {completed && <CelestialGlyph name="complete" className="task-done" size={18} />}
+      {late && <X className="task-late" size={14} strokeWidth={2.5} />}
     </span>
   );
   return path ? (
     <Link className="steps-gratitude" to={path} aria-label={label} title={label}>{symbol}</Link>
   ) : (
-    <button type="button" className="steps-task-link" aria-pressed={selected}
+    <button type="button" className="steps-task-link" data-body={task.id} aria-pressed={selected}
       aria-label={label} title={label} onClick={() => onSelect(task)}>
+      <span className="living-sphere" aria-hidden="true" />
       {symbol}
     </button>
   );
@@ -104,11 +108,13 @@ export default function Dashboard({ session, awakening = false, children }) {
   const hour = now.getHours();
   const clockTask = clockSession(hour);
   const [selection, setSelection] = useState(null);
+  const landscape = useRef(null);
   const periodKey = today + clockTask.id;
   const selectedTask = selection?.key === periodKey ? selection.task : clockTask;
+  const selectTask = task => setSelection({ key: periodKey, task });
   const taskControl = (task) => (
     <TaskControl key={task.id} task={task} selected={task === selectedTask}
-      onSelect={(task) => setSelection({ key: periodKey, task })}
+      onSelect={selectTask}
       count={current && !current.error ? (counts[task.id] ?? 0) : null} hour={hour} />
   );
   const vegetarianDay = lunar.date === 1 || lunar.date === 15;
@@ -116,16 +122,16 @@ export default function Dashboard({ session, awakening = false, children }) {
 
   return (
     <div className="steps-dashboard" data-time={selectedTask.id} data-awakening={awakening}>
-      <Landscape period={selectedTask.id} awakening={awakening} />
+      <Landscape ref={session ? landscape : null} period={selectedTask.id} awakening={awakening} />
       {!session ? children : (
         <>
           <header className="steps-dashboard-heading">
             <div className="rhythm-top">
               <div className="rhythm-mark">369.<small>Steps</small></div>
               <div className="steps-dashboard-actions">
-                <Link className="steps-goal-link" to="/goal" aria-label="My goal" title="My goal"><Target size={20} aria-hidden="true" /></Link>
+                <Link className="steps-goal-link" to="/goal" aria-label="My goal" title="My goal"><CelestialGlyph name="goal" size={23} /></Link>
                 <button className="steps-goal-link" type="button" aria-label="Sign out" title="Sign out" onClick={() => supabase.auth.signOut()}>
-                  <LogOut size={20} aria-hidden="true" />
+                  <CelestialGlyph name="exit" size={23} />
                 </button>
               </div>
             </div>
@@ -133,6 +139,11 @@ export default function Dashboard({ session, awakening = false, children }) {
             <p className="rhythm-date"><time dateTime={today}>{dateLabel}</time></p>
             <h1>Good {selectedTask.title}.</h1>
             <p className="rhythm-events">Lunar date {lunar.date}/{lunar.month}{lunar.isLeap ? ' (leap month)' : ''}{vegetarianDay ? ' (Vegetarian day)' : ''} &middot; {observances || 'No event today'}</p>
+            <p className="rhythm-whisper">
+              {tasks.slice(0, 3).map(task => (
+                <span key={task.id} aria-hidden={task !== selectedTask}>{task.whisper}</span>
+              ))}
+            </p>
             {current?.error && (
               <p className="steps-notice" role="alert">Could not load some of today’s progress.{' '}
                 <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
@@ -140,14 +151,11 @@ export default function Dashboard({ session, awakening = false, children }) {
             )}
           </header>
 
-          <footer className="rhythm-footer">
-            <nav aria-label="Daily tasks">{tasks.slice(0, 3).map(taskControl)}</nav>
-            <p>{{ morning: 'Begin with intention.', afternoon: 'Return to your intention.', evening: 'Reflect. Release. Rest.' }[selectedTask.id]}</p>
-          </footer>
-          <Link className="steps-affirmation-add" to={'/entry/' + selectedTask.id}
-            aria-label={'Add ' + selectedTask.title + ' affirmation'} title={'Add ' + selectedTask.title + ' affirmation'}>
-            <Plus size={28} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
+          <LivingOrbit selected={tasks.indexOf(selectedTask)} landscape={landscape}
+            onSelect={index => selectTask(tasks[index])}>
+            {tasks.slice(0, 3).map(taskControl)}
+          </LivingOrbit>
+          <CosmicPortal task={selectedTask} />
           {taskControl(tasks[3])}
           <DashboardQuotes key={userId} userId={userId} />
           <Outlet />

@@ -1,0 +1,50 @@
+﻿.cosmic-portal {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #010611 34%, #081827 63%, #887d59);
+  border: 1px solid #f9df9ec9;
+  box-shadow: 0 0 5px #ffe5a490, 0 0 12px #ffdb8638, inset 0 0 4px #ffe9b560;
+}
+.cosmic-portal i, .cosmic-portal i::before, .cosmic-portal i::after {
+  position: absolute;
+  border-radius: 50%;
+}
+.cosmic-portal i {
+  inset: -5px;
+  border: 1px dotted #ffe7a99c;
+}
+.cosmic-portal i::before {
+  content: '';
+  inset: 1px;
+  border: 1px solid transparent;
+  border-top-color: #fff2c6;
+  border-bottom-color: #ffdb8470;
+}
+.cosmic-portal i::after {
+  content: '';
+  width: 3px;
+  height: 3px;
+  left: calc(50% - 1.5px);
+  top: -2px;
+  background: #fff8d3;
+  box-shadow: 0 0 5px 1px #ffde91;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cosmic-portal i { animation: portal-spin 9s linear infinite; }
+  .cosmic-portal i::before { animation: portal-spin 5s linear infinite reverse; }
+}
+@keyframes portal-spin { to { transform: rotate(360deg); } }
+.steps-shell:has(> .portal-flight) { background: #040b19; overflow: clip; }
+.portal-flight { z-index: 200; touch-action: none; }
+.portal-flight canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .steps-shell:has(> .portal-flight[data-reverse=false]) .intention {
+    animation: orbit-arrival .5s .6s ease-out both;
+  }
+}
+@keyframes orbit-arrival {
+  from { filter: blur(6px); transform: scale(1.05); }
+  to { filter: blur(0); transform: scale(1); }
+}

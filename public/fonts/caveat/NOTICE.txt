@@ -1,0 +1,7 @@
+﻿Caveat 369 Regular is a Vietnamese extension of Caveat Regular for Steps 369.
+It uses the original Caveat letterforms, adds Vietnamese horn and hook marks,
+and composes the missing accented vowels with the font's existing strokes.
+The original copyright and SIL Open Font License 1.1 in LICENSE apply.
+
+Source: https://github.com/google/fonts/tree/main/ofl/caveat
+Caveat[wght].ttf SHA-256: 0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988

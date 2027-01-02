@@ -50,7 +50,7 @@ export function Moment({ position, numeral, text, developing, onRead }) {
     <button type="button" className="memory-print" data-tone={position} data-developing={developing}
       disabled={!filled} onClick={onRead} aria-label={filled ? 'Read ' + label : label}>
       <span className="memory-paper">
-        {filled ? <span className="memory-frame"><Handwriting text={text} /></span> : numeral}
+        {filled ? <span className="memory-frame"><Handwriting text={text.normalize('NFC')} /></span> : numeral}
       </span>
       <span className="memory-caption">{label}</span>
     </button>
@@ -73,7 +73,7 @@ export function OpenMoment({ position, label, text, onClose }) {
         <h2 id="memory-title" tabIndex={-1}>{label}</h2>
         <button type="button" title="Close" aria-label="Close moment" onClick={onClose}><X size={20} /></button>
       </header>
-      <p tabIndex={0}>{text}</p>
+      <p tabIndex={0}>{text.normalize('NFC')}</p>
     </dialog>
   );
 }

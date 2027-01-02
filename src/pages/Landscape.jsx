@@ -1,5 +1,5 @@
 import { setLandscapeTint } from '../lib/browserEdges';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 
 const palettes = {
   morning: ['#93b8d1','#f9ecda','#ffd7ad','#acafb0','#82999c','#54767b','#31545c','#153742'],
@@ -9,6 +9,9 @@ const palettes = {
 
 
 const times = { morning: 0, afternoon: 1, evening: 2 };
+// Each increment of the 820ms orbit rotation eases into the sky over
+// another 2.3s. Overlapping increments retain their own progress on reversal.
+const skyFollowMs = 2300;
 const colors = Object.values(palettes).map(row =>
   row.map(hex => hex.slice(1).match(/../g).map(channel => parseInt(channel, 16)))
 );
@@ -118,7 +121,6 @@ function buildScene(canvas) {
     setLandscapeTint(sky, ridges[4]);
     const dawn = smooth(-time);
     const night = dawn || smooth(time - 1);
-    const rise = dawn || smooth((time - 1.26) / .74);
     const daylight = time < 0 ? 2 * dawn : time;
     const drift = Math.sin(seconds * .12);
     ctx.fillStyle = gradient(0, h * .75, [sky, haze, horizon]);
@@ -137,12 +139,17 @@ function buildScene(canvas) {
       ctx.globalAlpha = 1;
     }
 
+    // The sun crests before afternoon. The moon crosses its apex at the
+    // evening seam (2 and -1), continuing in the same direction into dawn.
     const sunX = w * (narrowOrbit ? .88 : (compact ? .75 : .73) + .1 * time);
-    const sunY = h * ((compact ? .29 : .255) + .36 * (Math.max(0, time) - .89) ** 2 + dawn * .26);
-    orb(sunX, sunY, Math.min(w * .065, h * .068), '#ffdf95',
-      '#fffae1', (1 - dawn) * (1 - smooth((time - 1.43) / .43)));
-    orb(w * (.69 + (narrowOrbit ? .2 : .11) * rise), h * (.75 - (narrowOrbit ? .55 : compact ? .435 : .485) * rise),
-      Math.min(w * .065, h * .048), '#e2edff', '#fff9df', rise);
+    const sunY = h * ((compact ? .29 : .255) + .36 * (time - .89) ** 2);
+    const lunarHour = time < 0 ? time + 1 : time - 2;
+    const moonX = w * (narrowOrbit ? .89 : .8 + .11 * lunarHour);
+    const moonY = h * ((narrowOrbit ? .2 : compact ? .315 : .265) + .49 * lunarHour ** 2);
+    orb(sunX, sunY, Math.min(w * .065, h * .068), '#ffdf95', '#fffae1', 1 - night);
+    orb(moonX, moonY, Math.min(w * .065, h * .048), '#e2edff', '#fff9df', night);
+
+    const lightX = sunX * (1 - night) + moonX * night;
 
     mountains.forEach(({ path, base }, i) => {
       ctx.save();
@@ -152,7 +159,6 @@ function buildScene(canvas) {
       ctx.clip(path);
 
       // Raking light moves over the slopes and cools to moonlight at dusk.
-      const lightX = sunX * (1 - rise) + w * .8 * rise;
       const shade = ctx.createLinearGradient(0, 0, w, 0);
       shade.addColorStop(0, '#071a3440');
       shade.addColorStop(lightX / w, horizon + '44');
@@ -183,10 +189,11 @@ function animate(canvas, initial, awakening) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let render, frame, timer;
   let current = initial, target = initial, from = initial;
+  const travel = [];
   let opening = awakening;
   const openingStart = (document.timeline.currentTime ?? performance.now()) + 2300;
   let started = opening ? openingStart : 0;
-  let duration = opening ? 2700 : 2800;
+  let duration = opening ? 2700 : 3000;
   if (opening) {
     from = initial - 1;
     current = motion.matches ? initial : from;
@@ -198,7 +205,10 @@ function animate(canvas, initial, awakening) {
   }
   function draw(now) {
     if (!render || document.hidden) return;
-    if (motion.matches) from = target;
+    if (motion.matches) {
+      from = target;
+      travel.length = 0;
+    }
     const elapsed = now - openingStart;
     const progress = smooth((now - started) / duration);
     if (opening) {
@@ -206,8 +216,16 @@ function animate(canvas, initial, awakening) {
       canvas.parentElement.style.setProperty('--home-reveal', reveal);
     }
     current = progress === 1 ? target : from + (target - from) * progress;
-    render(current, motion.matches ? 0 : now / 1000);
-    const nextInk = current > 1.59 ? '#fffaf0' : current > .5 ? '#303b2c' : '#173343';
+    // Subtract only the unfinished part of each movement. Keep the orbit
+    // unwrapped until rendering so evening → morning never passes noon.
+    while (travel.length && now - travel[0].at >= skyFollowMs) travel.shift();
+    for (const { at, distance } of travel) {
+      current -= distance * (1 - smooth((now - at) / skyFollowMs));
+    }
+    const phase = ((current % 3) + 3) % 3;
+    const time = phase > 2 ? phase - 3 : phase;
+    render(time, motion.matches ? 0 : now / 1000);
+    const nextInk = time > 1.59 || time < -.59 ? '#fffaf0' : time > .5 ? '#303b2c' : '#173343';
     // The opening UI belongs to the destination even when the user skips.
     if (!opening && ink !== nextInk) {
       ink = nextInk;
@@ -220,7 +238,7 @@ function animate(canvas, initial, awakening) {
     }
     if (motion.matches) return;
     // Slow ambient drift needs fewer repaints than a session change.
-    if (current !== target) frame = requestAnimationFrame(draw);
+    if (travel.length || current !== target) frame = requestAnimationFrame(draw);
     else timer = setTimeout(() => { frame = requestAnimationFrame(draw); }, 80);
   }
   function refresh() {
@@ -237,7 +255,13 @@ function animate(canvas, initial, awakening) {
   motion.addEventListener('change', refresh);
   document.addEventListener('visibilitychange', refresh);
   return {
-    select(next, launching) {
+    seek(position) {
+      if (opening || position === target) return;
+      if (!motion.matches) travel.push({ at: performance.now(), distance: position - target });
+      from = target = position;
+      if (travel.length <= 1) refresh();
+    },
+    select(next, launching, controlled) {
       if (opening && !launching) {
         opening = false;
         from = target = current = next;
@@ -245,12 +269,12 @@ function animate(canvas, initial, awakening) {
         refresh();
         return;
       }
-      if (next === target) return;
+      if (next === target || (controlled && !opening)) return;
       from = current;
       target = next;
       // A boundary during launch must not restart the Home reveal.
       started = opening ? Math.max(openingStart, performance.now()) : performance.now();
-      duration = opening ? Math.max(1, openingStart + 2700 - started) : 2800;
+      duration = opening ? Math.max(1, openingStart + 2700 - started) : 3000;
       refresh();
     },
     dispose() {
@@ -266,15 +290,17 @@ function animate(canvas, initial, awakening) {
   };
 }
 
-export default function Landscape({ period, awakening = false }) {
+export default function Landscape({ period, awakening = false, ref }) {
   const canvas = useRef(null);
   const player = useRef(null);
-  const initial = useRef({ time: times[period], awakening });
+  // Activity reconnects layout effects when Home is revealed again.
+  const start = useEffectEvent(() => animate(canvas.current, times[period], awakening));
   useLayoutEffect(() => {
-    const animation = animate(canvas.current, initial.current.time, initial.current.awakening);
+    const animation = start();
     player.current = animation;
     return () => animation.dispose();
   }, []);
-  useLayoutEffect(() => { player.current.select(times[period], awakening); }, [period, awakening]);
+  useImperativeHandle(ref, () => ({ seek: position => player.current.seek(position) }), []);
+  useLayoutEffect(() => { player.current.select(times[period], awakening, !!ref); }, [period, awakening, ref]);
   return <canvas className="rhythm-landscape" ref={canvas} aria-hidden="true" />;
 }

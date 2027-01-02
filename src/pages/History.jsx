@@ -68,7 +68,7 @@ export default function History({ session }) {
             {writings.length > 0 && (
               <ol className="ml-5 list-decimal space-y-2">
                 {writings.map(([slot, writing]) => (
-                  <li key={slot} value={Number(slot)} className="whitespace-pre-wrap wrap-anywhere">{writing.text}</li>
+                  <li key={slot} value={Number(slot)} className="whitespace-pre-wrap wrap-anywhere">{writing.text?.normalize('NFC')}</li>
                 ))}
               </ol>
             )}
@@ -79,7 +79,7 @@ export default function History({ session }) {
         <section key={label} className="steps-history-section">
           <h2 className="font-normal">{label}</h2>
           <ol className="ml-5 list-decimal space-y-2">
-            {content.map((line, index) => <li key={index} className="whitespace-pre-wrap wrap-anywhere">{line}</li>)}
+            {content.map((line, index) => <li key={index} className="whitespace-pre-wrap wrap-anywhere">{line.normalize('NFC')}</li>)}
           </ol>
         </section>
       ))}

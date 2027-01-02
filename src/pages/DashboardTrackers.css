@@ -1,15 +1,11 @@
-.steps-main:has(> .steps-dashboard) { padding: 0; }
 .steps-dashboard {
   --serif: Georgia, 'Times New Roman', serif;
-  --glass: #fffcf1a8;
-  --selected: #ffffffbf;
   --edge: clamp(20px, 5vw, 88px);
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto 1fr;
-  height: 100dvh;
   padding: max(3.5dvh, var(--safe-top) + 6px) max(var(--edge), var(--safe-right))
     max(18px, 3.5dvh, var(--safe-bottom) + 6px) max(var(--edge), var(--safe-left));
   background: #c5d4d6;
@@ -19,8 +15,6 @@
 .steps-dashboard[data-time=evening] {
   color: var(--scene-ink, #fffaf0);
   background: #142542;
-  --glass: #0f1c3299;
-  --selected: #c1d6ff38;
 }
 .rhythm-landscape { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .rhythm-top, .steps-dashboard-actions { display: flex; align-items: center; }
@@ -37,9 +31,8 @@
   border-radius: 50%;
   transition: background .25s, transform .25s;
 }
-.steps-dashboard-actions svg { width: 23px; height: 23px; stroke-width: 1.55; }
-.steps-dashboard-heading { align-self: start; padding-bottom: 12px; }
-.rhythm-date, .reflection-label, .steps-quote-spot cite {
+.steps-dashboard-heading { align-self: start; }
+.rhythm-date, .reflection-label {
   font: 500 clamp(10px, .85vw, 13px)/1.5 system-ui;
   text-transform: uppercase;
   letter-spacing: .2em;
@@ -50,6 +43,19 @@
   margin: 7px 0;
 }
 .rhythm-events { font-size: clamp(13px, 1vw, 16px); }
+.rhythm-whisper {
+  display: grid;
+  margin-top: clamp(2px, .6dvh, 6px);
+  font: italic 500 clamp(15px, 1.15vw, 18px)/1.2 "Cormorant Garamond", var(--serif);
+  color: inherit;
+  opacity: .72;
+}
+.rhythm-whisper span { grid-area: 1 / 1; }
+.rhythm-whisper [aria-hidden=true] { opacity: 0; }
+@media (min-width: 660px) and (max-height: 340px) {
+  /* Use the free space left of the centered reflection label. */
+  .rhythm-whisper:last-child { width: max-content; margin-bottom: -20px; }
+}
 .steps-dashboard .steps-notice, .steps-dashboard .steps-notice button { color: inherit; }
 .steps-quote-spot {
   grid-area: 2 / 1;
@@ -64,7 +70,7 @@
   padding: 0 20px;
 }
 .steps-quote-spot blockquote {
-  font: 400 clamp(26px, 2.6vw, 43px)/1.36 var(--serif);
+  font: italic 500 clamp(26px, 2.6vw, 43px)/1.36 "Cormorant Garamond", var(--serif);
   letter-spacing: -.018em;
   text-wrap: balance;
   white-space: pre-wrap;
@@ -72,58 +78,45 @@
   margin-top: 2px;
 }
 .steps-quote-spot .long-quote { font-size: clamp(17px, 1.55vw, 24px); line-height: 1.45; }
-.steps-quote-spot cite { display: block; margin-top: 18px; font-size: 11px; }
-.steps-quote-spot cite::before { content: ''; display: inline-block; width: 24px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 12px; opacity: .55; }
-.rhythm-footer, .steps-gratitude, .steps-affirmation-add { grid-area: 3 / 1; align-self: end; }
-.rhythm-footer { justify-self: center; width: min(100%, 440px); padding-top: 14px; }
-.rhythm-footer nav {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-radius: 60px;
-  padding: 5px;
-  background: var(--glass);
-  backdrop-filter: blur(16px) saturate(120%);
-  border: 1px solid #ffffff52;
-  box-shadow: 0 12px 38px #07162226;
+.steps-quote-spot cite {
+  display: block;
+  margin-top: 18px;
+  font: 500 12px/1.5 system-ui;
+  letter-spacing: .06em;
+  opacity: .74;
+  overflow-wrap: anywhere;
 }
-.steps-task-link { display: grid; place-items: center; border-radius: 50px; min-height: 56px; color: inherit; transition: background .3s; }
-.steps-task-link[aria-pressed=true] { background: var(--selected); box-shadow: 0 2px 8px #1725360d; }
+.living-orbit, .steps-gratitude, .steps-affirmation-add { grid-area: 3 / 1; align-self: end; }
 .steps-task-symbol { position: relative; text-align: center; font: 25px/1 var(--serif); }
 .steps-task-symbol small { display: block; font: 12px/1.5 system-ui; margin-top: 1px; }
 .task-done, .task-late { position: absolute; top: 0; left: calc(50% + 13px); border-radius: 50%; }
-.task-done { color: white; background: #37775e; padding: 1px; }
 .task-late { opacity: .75; }
-.rhythm-footer p { text-align: center; color: white; font-size: 12px; letter-spacing: .14em; margin-top: 20px; text-shadow: 0 1px 5px #0009; }
 .steps-gratitude, .steps-affirmation-add { color: white; }
 .steps-gratitude { justify-self: end; }
 .steps-affirmation-add { justify-self: start; }
 .steps-dashboard :focus-visible { outline-color: currentColor; }
 @media (hover: hover) {
-  .steps-dashboard-actions > *:hover, .steps-gratitude:hover, .steps-affirmation-add:hover,
-  .steps-task-link:hover { background: #ffffff38; }
+  .steps-affirmation-add:hover { background: #ffffff38; }
 }
 @media (max-width: 759px) {
   .steps-quote-spot { width: min(100%, 30rem); }
   .steps-quote-spot blockquote:not(.long-quote) { font-size: clamp(21px, 6vw, 30px); }
   .rhythm-top { margin-bottom: 4vh; }
   .steps-dashboard-heading h1 { font-size: clamp(26px, 7.5vw, 37px); }
-  .rhythm-footer nav { padding: 4px; }
-  .steps-task-link { min-height: 52px; }
-  .rhythm-footer p { margin: 26px auto 12px; max-width: calc(100% - 76px); font-size: 11px; letter-spacing: .07em; }
   .steps-affirmation-add, .steps-gratitude { height: 44px; }
 }
 @media (max-height: 650px) {
   .rhythm-top { margin-bottom: 8px; }
   .steps-dashboard-heading h1 { font-size: 28px; }
   .steps-quote-spot blockquote:not(.long-quote) { font-size: 22px; }
-  .rhythm-footer { padding-top: 8px; }
-  .steps-task-link { min-height: 50px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .steps-dashboard { transition: color .36s ease; }
-  .rhythm-footer nav { transition: background-color 2.8s ease; }
-  .steps-quote-spot blockquote, .rhythm-footer nav { animation: rhythm-arrive .85s ease-out both; }
+  .rhythm-whisper span { transition: opacity .55s ease-in-out; }
+  .steps-quote-spot blockquote, .living-orbit { animation: rhythm-arrive .85s ease-out both; }
+  .steps-quote-spot cite { animation: reflection-fade .6s ease-out .24s both; }
 }
+@keyframes reflection-fade { from { opacity: 0; } }
 @keyframes rhythm-arrive { from { opacity: 0; transform: translateY(7px); } }
 
 /* Keep the controls in reach even for multi-paragraph reflections. */
@@ -143,11 +136,8 @@
 }
 @media (max-height: 520px) {
   .rhythm-top { margin: 0; }
-  .steps-dashboard-heading { padding-bottom: 0; }
   .steps-dashboard-heading h1 { margin: 0; }
   .steps-quote-spot cite { margin-top: 4px; }
-  .rhythm-footer p { margin-top: 8px; }
-  .rhythm-footer nav { padding: 3px; }
 }
 
 /* White status icons in translucent standalone mode need a shaded sky. */
@@ -170,8 +160,6 @@
   .rhythm-date, .steps-dashboard-heading h1, .rhythm-events { margin-right: 96px; }
   .steps-quote-spot { width: min(100%, 34rem); }
   .steps-quote-spot blockquote:not(.long-quote) { font-size: 18px; }
-  .rhythm-footer p { margin: 6px auto 0; }
-  .rhythm-footer { width: min(calc(100% - 100px), 420px); }
 }
 
 .steps-dashboard[data-awakening=true] > :not(.rhythm-landscape) {

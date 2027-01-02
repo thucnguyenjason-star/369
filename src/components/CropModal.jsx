@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import Cropper from 'react-easy-crop';
-import { X, Check } from 'lucide-react';
+import { X } from 'lucide-react';
+import CelestialGlyph from './CelestialGlyph';
 
 // Helper function to extract the cropped image
 const getCroppedImg = async (imageSrc, pixelCrop) => {
@@ -104,7 +105,7 @@ export default function CropModal({ imageSrc, onCancel, onCropComplete }) {
             disabled={processing}
             className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold"
           >
-            {processing ? '...' : <Check size={18} />} Save
+            {processing ? '...' : <CelestialGlyph name="submit" size={18} />} Save
           </button>
         </div>
       </div>

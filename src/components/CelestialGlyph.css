@@ -1,0 +1,41 @@
+﻿.celestial-glyph { flex: none; overflow: visible; }
+:is([data-time=morning], [data-period=morning]) { --glyph-ink: #254b59; }
+:is([data-time=afternoon], [data-period=afternoon]) { --glyph-ink: #655028; }
+:is([data-time=evening], [data-period=evening]) { --glyph-ink: #f9e6be; }
+
+:is(.steps-dashboard-actions, .intention-header, .goal-glass header) .celestial-glyph,
+.steps-task-link .glyph-complete { color: var(--glyph-ink); }
+.steps-gratitude .celestial-glyph { color: #ffebc5; }
+.glyph-complete { filter: drop-shadow(0 0 3px #fbc87080); }
+.glyph-complete.task-done {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: 0 0 6px #ffda9033;
+}
+.task-done .glyph-orbit { display: none; }
+
+:is(a, button):has(.celestial-glyph:not(.glyph-complete)) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .celestial-glyph:not(.glyph-complete) { transition: filter 200ms ease, scale 200ms ease; }
+  :is(a, button:enabled):hover .celestial-glyph:not(.glyph-complete) {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 48%, transparent));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glyph-detail { transform-origin: center; transition: transform .22s ease-out; }
+  .glyph-back { --gesture: translateX(-2px); }
+  .glyph-submit, .glyph-exit { --gesture: translateY(-2px); }
+  .glyph-goal { --gesture: rotate(14deg); }
+  .glyph-gratitude { --gesture: scale(1.22); }
+  :is(a, button:enabled):is(:active, :focus-visible) .glyph-detail { transform: var(--gesture); }
+  @media (hover: hover) {
+    :is(a, button:enabled):hover .celestial-glyph:not(.glyph-complete) { scale: 1.05; }
+    :is(a, button:enabled):hover .glyph-detail { transform: var(--gesture); }
+  }
+  .glyph-complete { animation: celestial-bloom .62s ease-out; }
+}
+@keyframes celestial-bloom {
+  0% { transform: scale(.7); }
+  42% { transform: scale(1.15); filter: drop-shadow(0 0 5px #ffda85); }
+}

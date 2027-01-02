@@ -1,11 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, Check, Plus, Pencil, Trash2, X } from 'lucide-react';
+import { BookOpen, Plus, Pencil, Trash2, X } from 'lucide-react';
+import CelestialGlyph from './CelestialGlyph';
 import { readQuotes, writeQuotes } from '../lib/dashboardQuotes';
-import { viewportSize } from '../lib/keyboardViewport';
+import '../assets/cormorant-garamond/500-italic.css';
 import './DashboardQuotes.css';
 
 const emptyQuotes = [];
+const defaultReflection = {
+  text: 'And, when you want something, all the universe conspires in helping you to achieve it.',
+  author: 'Paulo Coelho',
+};
 const rotationMs = 10_000;
+// Georgia lacks Vietnamese stacked accents. Match the entire draft, including
+// decomposed keyboard input, without rewriting the value under the caret.
+const vietnameseMarks = /[ĂăĐđĨĩŨũƠơƯư\u1ea0-\u1ef9]|\p{M}/u;
 
 function loadQuotes(key) {
   try {
@@ -27,6 +35,7 @@ export default function DashboardQuotes({ userId }) {
   const [index, setIndex] = useState(0);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
+  const [author, setAuthor] = useState('');
   const [error, setError] = useState('');
   const dialog = useRef(null);
   const input = useRef(null);
@@ -35,26 +44,6 @@ export default function DashboardQuotes({ userId }) {
   const [composing, setComposing] = useState(false);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const view = window.visualViewport;
-    function fit() {
-      const { top, left, height, width } = viewportSize();
-      Object.assign(dialog.current.style, {
-        top: top + 'px', left: left + 'px', height: height + 'px', width: width + 'px',
-      });
-      dialog.current.dataset.compact = height < 490;
-    }
-    fit();
-    view?.addEventListener('resize', fit);
-    view?.addEventListener('scroll', fit);
-    window.addEventListener('resize', fit);
-    return () => {
-      view?.removeEventListener('resize', fit);
-      view?.removeEventListener('scroll', fit);
-      window.removeEventListener('resize', fit);
-    };
-  }, [open]);
   useLayoutEffect(() => {
     if (!open) return;
     if (composing) input.current.focus({ preventScroll: true });
@@ -64,6 +53,7 @@ export default function DashboardQuotes({ userId }) {
   }, [open, composing]);
 
   const active = quotes.length ? index % quotes.length : 0;
+  const reflection = quotes[active] ?? defaultReflection;
 
   useEffect(() => {
     if (quotes.length < 2) return;
@@ -84,8 +74,8 @@ export default function DashboardQuotes({ userId }) {
         let nextRecord = data;
         if (legacy.length) {
           const merged = [...(data?.quotes ?? [])];
-          for (const quote of legacy) {
-            if (!merged.includes(quote)) merged.push(quote);
+          for (const text of legacy) {
+            if (!merged.some(quote => quote.text === text)) merged.push({ text, author: null });
           }
           if (merged.length !== data?.quotes.length) {
             const saved = await writeQuotes(userId, merged, data?.revision ?? null);
@@ -141,7 +131,7 @@ export default function DashboardQuotes({ userId }) {
     if (!value) return;
     const next = [...quotes];
     const position = editing ?? next.length;
-    next[position] = value;
+    next[position] = { text: value, author: author.trim() || null };
     if (await persist(next, position)) {
       endEdit();
     }
@@ -156,7 +146,8 @@ export default function DashboardQuotes({ userId }) {
 
   function startEdit(position) {
     setEditing(position);
-    setDraft(quotes[position] ?? '');
+    setDraft(quotes[position]?.text ?? '');
+    setAuthor(quotes[position]?.author ?? '');
     setComposing(true);
   }
 
@@ -164,6 +155,7 @@ export default function DashboardQuotes({ userId }) {
     setComposing(false);
     setEditing(null);
     setDraft('');
+    setAuthor('');
     if (ready) setError('');
   }
 
@@ -177,7 +169,8 @@ export default function DashboardQuotes({ userId }) {
   return (
     <>
       <div className="steps-quote-spot" role="button" tabIndex={0} aria-haspopup="dialog"
-        aria-labelledby="reflection-label reflection-text" onClick={openBook}
+        aria-labelledby="reflection-label reflection-text" aria-describedby={reflection.author ? 'reflection-author' : undefined}
+        onClick={openBook}
         onKeyDown={event => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -185,13 +178,11 @@ export default function DashboardQuotes({ userId }) {
           }
         }}>
         <span id="reflection-label" className="reflection-label">Daily reflection</span>
-        {quotes.length ? (
-          <blockquote id="reflection-text" key={active} className={quotes[active].length > 140 ? 'long-quote' : undefined}>{quotes[active]}</blockquote>
-        ) : (
-          <>
-            <blockquote id="reflection-text">And, when you want something, all the universe conspires in helping you to achieve it.</blockquote>
-            <cite>Paulo Coelho</cite>
-          </>
+        <blockquote id="reflection-text" key={active} className={reflection.text.length > 140 ? 'long-quote' : undefined}>
+          {reflection.text.normalize('NFC')}
+        </blockquote>
+        {reflection.author && (
+          <cite id="reflection-author" key={'author-' + active}>— {reflection.author.normalize('NFC')}</cite>
         )}
       </div>
 
@@ -217,7 +208,10 @@ export default function DashboardQuotes({ userId }) {
           <ul className="wisdom-list" aria-label="Saved reflections">
             {quotes.map((quote, position) => (
               <li key={position}>
-                <p>{quote}</p>
+                <div>
+                  <p>{quote.text.normalize('NFC')}</p>
+                  {quote.author && <cite>— {quote.author.normalize('NFC')}</cite>}
+                </div>
                 <button type="button" title="Edit" aria-label={'Edit reflection ' + (position + 1)}
                   disabled={saving || !ready || composing} onClick={() => startEdit(position)}>
                   <Pencil size={17} strokeWidth={1.55} />
@@ -232,14 +226,20 @@ export default function DashboardQuotes({ userId }) {
           <div className="wisdom-editor" inert={!composing}>
             <form onSubmit={save}>
               <textarea ref={input} aria-label={editing === null ? 'New reflection' : 'Edit reflection'}
+                data-vietnamese={vietnameseMarks.test(draft)}
                 value={draft} onChange={event => setDraft(event.target.value)}
                 rows={3} maxLength={600} required readOnly={saving || !ready} />
+              <label>
+                Author (optional)
+                <input type="text" value={author} onChange={event => setAuthor(event.target.value)}
+                  readOnly={saving || !ready} autoComplete="off" />
+              </label>
               <div>
                 <button type="button" title="Cancel" aria-label="Cancel" disabled={saving} onClick={endEdit}>
                   <X size={19} />
                 </button>
                 <button type="submit" title="Save reflection" aria-label="Save reflection"
-                  disabled={saving || !ready || !draft.trim()}><Check size={20} /></button>
+                  disabled={saving || !ready || !draft.trim()}><CelestialGlyph name="submit" size={20} /></button>
               </div>
             </form>
           </div>

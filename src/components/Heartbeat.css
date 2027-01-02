@@ -1,0 +1,59 @@
+﻿.heartbeat-page {
+  z-index: 5;
+  background: #e9e6da;
+}
+.heartbeat-page:has(.open-moment[open]) { overflow: hidden; }
+.heartbeat-page[data-heartbeat] {
+  will-change: clip-path;
+  animation: heartbeat-reveal 1200ms both;
+}
+.heartbeat-page[data-heartbeat=exit] { animation-name: heartbeat-return; }
+@keyframes heartbeat-return {
+  from {
+    clip-path: circle(var(--heart-radius) at var(--heart-x) var(--heart-y));
+    animation-timing-function: cubic-bezier(.48, 0, .28, 1);
+  }
+  82%, 100% { clip-path: circle(0 at var(--heart-x) var(--heart-y)); }
+}
+@keyframes heartbeat-reveal {
+  0%, 39% {
+    clip-path: circle(0 at var(--heart-x) var(--heart-y));
+    animation-timing-function: cubic-bezier(.48, .02, .18, 1);
+  }
+  100% { clip-path: circle(var(--heart-radius) at var(--heart-x) var(--heart-y)); }
+}
+
+.steps-main:has(> .heartbeat-page[data-heartbeat]) .steps-gratitude {
+  --beat-delay: 0ms;
+  --beat-count: 2;
+}
+.steps-main:has(> .heartbeat-page[data-heartbeat=exit]) .steps-gratitude {
+  --beat-delay: 960ms;
+  --beat-count: 1;
+}
+.steps-main:has(> .heartbeat-page[data-heartbeat]) .steps-gratitude .glyph-gratitude {
+  animation: heart-pulse 240ms var(--beat-delay) ease-in-out var(--beat-count);
+}
+.steps-main:has(> .heartbeat-page[data-heartbeat=enter]) .steps-gratitude .steps-task-symbol::before,
+.steps-main:has(> .heartbeat-page[data-heartbeat=enter]) .steps-gratitude .steps-task-symbol::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #ffe3a0;
+  box-shadow: 0 0 6px #ffcc7066, inset 0 0 5px #ffd68e55;
+  pointer-events: none;
+  animation: heart-ripple 460ms var(--beat-delay) ease-out both;
+}
+.steps-main:has(> .heartbeat-page[data-heartbeat=enter]) .steps-gratitude .steps-task-symbol::after {
+  animation-delay: calc(var(--beat-delay) + 240ms);
+}
+@keyframes heart-pulse {
+  0%, 100% { transform: scale(1); }
+  38% { transform: scale(1.24); filter: drop-shadow(0 0 7px #ffdc88); }
+}
+@keyframes heart-ripple {
+  from { transform: scale(.78); opacity: 0; }
+  18% { opacity: .84; }
+  to { transform: scale(3.5); opacity: 0; }
+}

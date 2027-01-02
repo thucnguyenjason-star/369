@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
+import CelestialGlyph from '../components/CelestialGlyph';
 import { supabase } from '../lib/supabase';
 import { localDate } from '../lib/localDate';
+import { useSubmitOnEnter } from '../lib/useSubmitOnEnter';
 import { gratitudeTarget, readGratitude, writeGratitude } from '../lib/gratitude';
 import SunlitStudio from '../components/SunlitStudio';
 import { Moment, OpenMoment } from '../components/Moment';
@@ -21,38 +22,16 @@ export default function GratefulForm({ session }) {
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
-  const gallery = useRef(null);
   const field = useRef(null);
+  const submitOnEnter = useSubmitOnEnter();
   const resting = useRef(null);
   const keyboard = useRef(null);
   const [developing, setDeveloping] = useState(null);
   const [reading, setReading] = useState(null);
 
-  useEffect(() => {
-    // Let the previously mounted landscape release the browser tint first.
-    const page = gallery.current;
-    queueMicrotask(() => {
-      if (page?.isConnected) setLandscapeTint('#e9e6da');
-    });
-    const view = window.visualViewport;
-    function keepVisible() {
-      const input = field.current;
-      if (!input || document.activeElement !== input) {
-        page.style.removeProperty('--keyboard-space');
-        return;
-      }
-      const inset = Math.max(0, window.innerHeight - view.height);
-      page.style.setProperty('--keyboard-space', inset + 'px');
-      const bottom = view.offsetTop + view.height;
-      const rect = input.form.getBoundingClientRect();
-      if (rect.bottom > bottom) window.scrollBy(0, rect.bottom - bottom + 10);
-    }
-    view?.addEventListener('resize', keepVisible);
-    return () => {
-      keyboard.current?.abort();
-      view?.removeEventListener('resize', keepVisible);
-      if (!document.querySelector('.rhythm-landscape')) setLandscapeTint();
-    };
+  useEffect(() => () => {
+    keyboard.current?.abort();
+    if (!document.querySelector('.rhythm-landscape')) setLandscapeTint();
   }, []);
 
   useEffect(() => {
@@ -82,10 +61,7 @@ export default function GratefulForm({ session }) {
     setSaving(true);
     setNotice('');
     const dismiss = last && mobileViewport() && !!resting.current;
-    if (last) {
-      field.current.blur();
-      gallery.current.style.removeProperty('--keyboard-space');
-    }
+    if (last) field.current.blur();
     const blurredAt = performance.now();
     const content = writeGratitude([...lines, text.trim()]);
     try {
@@ -122,11 +98,11 @@ export default function GratefulForm({ session }) {
   }
 
   return (
-    <div className="gratitude-gallery" ref={gallery}>
+    <div className="gratitude-gallery">
       <SunlitStudio />
       <header className="gallery-bar">
         <Link to="/" aria-label="Back to Home" onClick={confirmLeave}>
-          <ArrowLeft size={22} strokeWidth={1.5} />
+          <CelestialGlyph name="back" size={22} />
         </Link>
         <span>Gratitude</span>
         <span aria-live="polite">{String(Math.min(lines.length + 1, gratitudeTarget)).padStart(2, '0')} / 03</span>
@@ -159,18 +135,13 @@ export default function GratefulForm({ session }) {
                         if (last && busy.current) event.currentTarget.blur();
                         else resting.current = viewportSize();
                       }}
-                      enterKeyHint={last ? 'done' : 'send'} onKeyDown={event => {
-                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                          event.preventDefault();
-                          event.currentTarget.form.requestSubmit();
-                        }
-                      }} />
+                      enterKeyHint={last ? 'done' : 'send'} {...submitOnEnter} />
                     <footer>
                       <span>Moment {numerals[Math.min(lines.length, gratitudeTarget - 1)]}</span>
                       <button type="submit" disabled={saving || !text.trim()} title="Save moment"
                         aria-label={saving ? 'Saving moment' : 'Save moment'}
                         onPointerDown={event => { if (document.activeElement === field.current) event.preventDefault(); }}>
-                        <ArrowUp size={21} strokeWidth={1.6} aria-hidden="true" />
+                        <CelestialGlyph name="submit" size={21} />
                       </button>
                     </footer>
                   </form>
@@ -179,7 +150,7 @@ export default function GratefulForm({ session }) {
               {complete && (
                 <div className="gallery-finished" role="status">
                   <p>Small moments. A meaningful life.</p>
-                  <Link to="/">Return to Home <ArrowRight size={17} strokeWidth={1.5} /></Link>
+                  <Link to="/">Return to Home <CelestialGlyph name="back" size={17} /></Link>
                 </div>
               )}
             </>

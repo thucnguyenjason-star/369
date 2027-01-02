@@ -1,24 +1,12 @@
 ﻿@font-face {
   font-family: Caveat;
-  src: url('/fonts/caveat/files/caveat-latin-400-normal.woff2') format('woff2');
+  src: url('/fonts/caveat/caveat-369-400.woff2') format('woff2');
+  font-weight: 400;
   font-display: swap;
 }
-@font-face {
-  font-family: Caveat;
-  src: url('/fonts/caveat/files/caveat-latin-ext-400-normal.woff2') format('woff2');
-  unicode-range: U+0100-024F, U+0300-036F, U+1E00-1EFF;
-  font-display: swap;
-}
-/* Supplement the Vietnamese tone marks and vowels absent from Caveat. */
-@font-face {
-  font-family: 'Patrick Hand';
-  src: url('/fonts/patrick-hand/files/patrick-hand-vietnamese-400-normal.woff2') format('woff2');
-  font-display: swap;
-}
-.steps-main:has(> .gratitude-gallery) { padding: 0; }
 .gratitude-gallery {
   --serif: Georgia, 'Times New Roman', serif;
-  --hand: Caveat, 'Patrick Hand', cursive;
+  --hand: Caveat, cursive;
   --muted: #66695f;
   --ink: #36484a;
   --ivory: #e9e6da;
@@ -26,9 +14,8 @@
   isolation: isolate;
   background: var(--ivory);
   color: var(--ink);
-  min-height: 100dvh;
   padding: max(16px, var(--safe-top)) max(clamp(14px, 4vw, 70px), var(--safe-right))
-    max(18px, var(--safe-bottom), var(--keyboard-space, 0px)) max(clamp(14px, 4vw, 70px), var(--safe-left));
+    max(18px, var(--safe-bottom)) max(clamp(14px, 4vw, 70px), var(--safe-left));
 }
 .gallery-bar {
   display: grid;
@@ -97,7 +84,9 @@
   width: 100%;
   flex: none;
   font-family: var(--hand);
-  line-height: 1.24;
+  /* Leave room for stacked tones and the rightward pen strokes. */
+  line-height: 1.3;
+  padding-inline: .12em;
   color: #2c3a38;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -117,7 +106,7 @@
   height: clamp(76px, 11dvh, 145px);
   resize: none;
   color: var(--ink);
-  font: 400 clamp(18px, 1.7vw, 22px)/1.5 var(--serif);
+  font: 400 clamp(18px, 1.7vw, 22px)/1.5 var(--writing-font);
   padding: 8px 2px;
   background: transparent;
   border: none;
@@ -136,7 +125,7 @@
   font: italic 400 15px var(--serif);
 }
 .memory-writing form:focus-within footer { border-color: #36484a90; }
-.gratitude-gallery .memory-writing button[type=submit] { background: #456254; color: #fffef3; }
+.gratitude-gallery .memory-writing button[type=submit] { color: #456254; }
 .memory-writing button:disabled { opacity: .42; }
 .memory-writing[data-finished=true] { visibility: hidden; opacity: 0; position: absolute; inset: 0 0 auto; pointer-events: none; }
 .gallery-finished { padding-top: 6px; }
@@ -152,11 +141,10 @@
   border-radius: 30px;
   font-size: 14px;
 }
-html:has(.open-moment[open]) { overflow: hidden; }
 .open-moment {
   width: min(510px, calc(100% - 32px - var(--safe-left) - var(--safe-right)));
   margin: auto;
-  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  max-height: calc(var(--view-height) - 32px - var(--safe-top) - var(--safe-bottom));
   border: none;
   background: #faf8ef;
   color: var(--ink);

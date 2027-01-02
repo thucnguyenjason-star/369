@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { mobileViewport, viewportSize } from '../lib/keyboardViewport';
 import { coverBrowserEdges } from '../lib/browserEdges';
 import './Universe.css';
 
@@ -15,30 +14,6 @@ export default function Universe({ sequence, onExited }) {
   const hold = launch ? 2300 : 4300;
 
   useLayoutEffect(() => coverBrowserEdges(layer.current), []);
-
-  useLayoutEffect(() => {
-    if (sequence !== 'daily' || !mobileViewport()) return;
-    const element = layer.current;
-    const view = window.visualViewport;
-    function fit() {
-      const { top, left, width, height } = viewportSize();
-      Object.assign(element.style, {
-        top: top + 'px', left: left + 'px', width: width + 'px', height: height + 'px',
-      });
-      element.style.setProperty('--universe-size', Math.min(width, height) + 'px');
-    }
-    document.documentElement.classList.add('universe-locked');
-    fit();
-    view?.addEventListener('resize', fit);
-    view?.addEventListener('scroll', fit);
-    window.addEventListener('resize', fit);
-    return () => {
-      view?.removeEventListener('resize', fit);
-      view?.removeEventListener('scroll', fit);
-      window.removeEventListener('resize', fit);
-      document.documentElement.classList.remove('universe-locked');
-    };
-  }, [sequence]);
 
   useEffect(() => {
     function keydown(event) {

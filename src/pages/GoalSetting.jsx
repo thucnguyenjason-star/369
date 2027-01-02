@@ -1,9 +1,9 @@
 ﻿import { useState, useLayoutEffect, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Orbit, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import CelestialGlyph from '../components/CelestialGlyph';
 import { fetchLatestGoal, readGoal } from '../lib/goals';
 import { supabase } from '../lib/supabase';
-import { viewportSize } from '../lib/keyboardViewport';
 import './GoalSetting.css';
 
 export default function GoalSetting({ session, onDismiss }) {
@@ -22,27 +22,9 @@ export default function GoalSetting({ session, onDismiss }) {
 
   useLayoutEffect(() => {
     const element = dialog.current;
-    const view = window.visualViewport;
-    function fit() {
-      const { height, width, top, left } = viewportSize();
-      Object.assign(element.style, {
-        top: top + 'px', left: left + 'px', height: height + 'px', width: width + 'px',
-      });
-      element.style.setProperty('--goal-height', height + 'px');
-      element.dataset.compact = height < 490;
-    }
-    fit();
     element.showModal();
     heading.current.focus({ preventScroll: true });
-    view?.addEventListener('resize', fit);
-    view?.addEventListener('scroll', fit);
-    window.addEventListener('resize', fit);
-    return () => {
-      view?.removeEventListener('resize', fit);
-      view?.removeEventListener('scroll', fit);
-      window.removeEventListener('resize', fit);
-      element.close();
-    };
+    return () => element.close();
   }, []);
 
   useEffect(() => {
@@ -102,7 +84,7 @@ export default function GoalSetting({ session, onDismiss }) {
       onCancel={event => { event.preventDefault(); cancel(); }}>
       <form className="goal-glass" onSubmit={save}>
         <header>
-          <Orbit size={23} strokeWidth={1.3} aria-hidden="true" />
+          <CelestialGlyph name="goal" size={23} />
           <p>THE INTENTION</p>
           <h2 ref={heading} tabIndex={-1} id="goal-title">Your Goal.</h2>
           <span>What are you calling into your life?</span>
@@ -120,7 +102,7 @@ export default function GoalSetting({ session, onDismiss }) {
             <X size={19} strokeWidth={1.65} aria-hidden="true" />
           </button>
           <button type="submit" aria-label={saving ? 'Saving goal' : 'Save goal'} title="Save goal" disabled={!canSave}>
-            <Check size={22} strokeWidth={1.65} aria-hidden="true" />
+            <CelestialGlyph name="submit" size={22} />
           </button>
         </footer>
       </form>
