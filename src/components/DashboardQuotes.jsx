@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BookOpen, Check, Plus, Pencil, Trash2, X } from 'lucide-react';
 import { readQuotes, writeQuotes } from '../lib/dashboardQuotes';
+import { viewportSize } from '../lib/keyboardViewport';
 import './DashboardQuotes.css';
 
+const emptyQuotes = [];
 const rotationMs = 10_000;
 
 function loadQuotes(key) {
@@ -21,13 +23,46 @@ export default function DashboardQuotes({ userId }) {
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
-  const quotes = record?.quotes ?? [];
+  const quotes = record?.quotes ?? emptyQuotes;
   const [index, setIndex] = useState(0);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const dialog = useRef(null);
   const input = useRef(null);
+  const heading = useRef(null);
+  const addButton = useRef(null);
+  const [composing, setComposing] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const view = window.visualViewport;
+    function fit() {
+      const { top, left, height, width } = viewportSize();
+      Object.assign(dialog.current.style, {
+        top: top + 'px', left: left + 'px', height: height + 'px', width: width + 'px',
+      });
+      dialog.current.dataset.compact = height < 490;
+    }
+    fit();
+    view?.addEventListener('resize', fit);
+    view?.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
+    return () => {
+      view?.removeEventListener('resize', fit);
+      view?.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
+    };
+  }, [open]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    if (composing) input.current.focus({ preventScroll: true });
+    else if (dialog.current.contains(document.activeElement) && document.activeElement !== heading.current) {
+      addButton.current.focus({ preventScroll: true });
+    }
+  }, [open, composing]);
+
   const active = quotes.length ? index % quotes.length : 0;
 
   useEffect(() => {
@@ -108,77 +143,111 @@ export default function DashboardQuotes({ userId }) {
     const position = editing ?? next.length;
     next[position] = value;
     if (await persist(next, position)) {
-      setEditing(null);
-      setDraft('');
+      endEdit();
     }
+  }
+
+  function openBook() {
+    if (ready) setError('');
+    setOpen(true);
+    dialog.current.showModal();
+    heading.current.focus({ preventScroll: true });
+  }
+
+  function startEdit(position) {
+    setEditing(position);
+    setDraft(quotes[position] ?? '');
+    setComposing(true);
+  }
+
+  function endEdit() {
+    setComposing(false);
+    setEditing(null);
+    setDraft('');
+    if (ready) setError('');
+  }
+
+  async function remove(position) {
+    if (!window.confirm('Delete this reflection?')) return;
+    const next = quotes.filter((_, item) => item !== position);
+    const nextIndex = Math.max(0, Math.min(active - (position < active ? 1 : 0), next.length - 1));
+    await persist(next, nextIndex);
   }
 
   return (
     <>
-      <div className="steps-quote-spot">
-        {quotes.length > 0 && <blockquote key={active}>{quotes[active]}</blockquote>}
-      </div>
-      <button type="button" className="steps-quote-add" aria-label="Manage quotes" title="Manage quotes"
-        onClick={() => {
-          setEditing(null);
-          setDraft('');
-          if (ready) setError('');
-          dialog.current.showModal();
+      <div className="steps-quote-spot" role="button" tabIndex={0} aria-haspopup="dialog"
+        aria-labelledby="reflection-label reflection-text" onClick={openBook}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!event.repeat) openBook();
+          }
         }}>
-        <Plus size={24} aria-hidden="true" />
-      </button>
+        <span id="reflection-label" className="reflection-label">Daily reflection</span>
+        {quotes.length ? (
+          <blockquote id="reflection-text" key={active} className={quotes[active].length > 140 ? 'long-quote' : undefined}>{quotes[active]}</blockquote>
+        ) : (
+          <>
+            <blockquote id="reflection-text">And, when you want something, all the universe conspires in helping you to achieve it.</blockquote>
+            <cite>Paulo Coelho</cite>
+          </>
+        )}
+      </div>
 
-      <dialog ref={dialog} className="steps-goal-dialog steps-quote-dialog" aria-labelledby="steps-quotes-title">
-        <div className="steps-quote-heading">
-          <h2 id="steps-quotes-title">Quotes</h2>
-          <button type="button" onClick={() => dialog.current.close()} aria-label="Close quotes">
-            <X size={20} aria-hidden="true" />
-          </button>
-        </div>
-        <form onSubmit={save}>
-          <label htmlFor="steps-quote-input">{editing === null ? 'New quote' : 'Edit quote'}</label>
-          <textarea id="steps-quote-input" ref={input} value={draft} onChange={(event) => setDraft(event.target.value)}
-            rows={3} maxLength={600} required readOnly={saving || !ready} />
-          <div className="steps-quote-controls">
-            {editing !== null && (
-              <button type="button" onClick={() => { setEditing(null); setDraft(''); }}>Cancel</button>
-            )}
-            <button type="submit" disabled={saving || !ready || !draft.trim()} aria-label={editing === null ? 'Add quote' : 'Save quote'}>
-              <Check size={20} aria-hidden="true" />
-            </button>
-          </div>
-        </form>
-        {saving && <p role="status">Saving…</p>}
-        {error && <p role="alert">{error}{!ready && (
-          <button type="button" onClick={() => { setError(''); setAttempt((value) => value + 1); }}>Retry</button>
-        )}</p>}
-        {!ready && !error && <p role="status">Loading quotes…</p>}
-        {quotes.length > 0 && (
-          <ul className="steps-quote-list">
+      <dialog ref={dialog} className="wisdom-veil" aria-labelledby="wisdom-title"
+        onClose={() => { setOpen(false); endEdit(); }}
+        onCancel={event => {
+          if (saving || composing) event.preventDefault();
+          if (composing && !saving) endEdit();
+        }}>
+        <section className="wisdom-book" data-writing={composing}>
+          <button className="wisdom-close" type="button" title="Close" aria-label="Close reflections"
+            disabled={saving} onClick={() => dialog.current.close()}><X size={19} /></button>
+          <header>
+            <BookOpen size={22} strokeWidth={1.4} aria-hidden="true" />
+            <p>THE BOOK OF WISDOM</p>
+            <h2 id="wisdom-title" ref={heading} tabIndex={-1}>Daily Reflection.</h2>
+            <span>Words to carry with you.</span>
+          </header>
+          {error && <p role="alert">{error} {!ready && (
+            <button type="button" onClick={() => { setError(''); setAttempt(value => value + 1); }}>Retry</button>
+          )}</p>}
+          {!ready && !error && <p role="status">Loading reflections…</p>}
+          <ul className="wisdom-list" aria-label="Saved reflections">
             {quotes.map((quote, position) => (
               <li key={position}>
                 <p>{quote}</p>
-                <button type="button" aria-label={'Edit quote ' + (position + 1)} disabled={saving || !ready} onClick={() => {
-                  setEditing(position);
-                  setDraft(quote);
-                  input.current.focus();
-                }}><Pencil size={18} aria-hidden="true" /></button>
-                <button type="button" aria-label={'Delete quote ' + (position + 1)} disabled={saving || !ready} onClick={async () => {
-                  if (!window.confirm('Delete this quote?')) return;
-                  const next = quotes.filter((_, item) => item !== position);
-                  const nextIndex = Math.max(0, Math.min(active - (position < active ? 1 : 0), next.length - 1));
-                  if (!(await persist(next, nextIndex))) return;
-                  if (editing === position) {
-                    setEditing(null);
-                    setDraft('');
-                  } else if (editing !== null && editing > position) {
-                    setEditing(editing - 1);
-                  }
-                }}><Trash2 size={18} aria-hidden="true" /></button>
+                <button type="button" title="Edit" aria-label={'Edit reflection ' + (position + 1)}
+                  disabled={saving || !ready || composing} onClick={() => startEdit(position)}>
+                  <Pencil size={17} strokeWidth={1.55} />
+                </button>
+                <button type="button" title="Delete" aria-label={'Delete reflection ' + (position + 1)}
+                  disabled={saving || !ready || composing} onClick={() => remove(position)}>
+                  <Trash2 size={17} strokeWidth={1.55} />
+                </button>
               </li>
             ))}
           </ul>
-        )}
+          <div className="wisdom-editor" inert={!composing}>
+            <form onSubmit={save}>
+              <textarea ref={input} aria-label={editing === null ? 'New reflection' : 'Edit reflection'}
+                value={draft} onChange={event => setDraft(event.target.value)}
+                rows={3} maxLength={600} required readOnly={saving || !ready} />
+              <div>
+                <button type="button" title="Cancel" aria-label="Cancel" disabled={saving} onClick={endEdit}>
+                  <X size={19} />
+                </button>
+                <button type="submit" title="Save reflection" aria-label="Save reflection"
+                  disabled={saving || !ready || !draft.trim()}><Check size={20} /></button>
+              </div>
+            </form>
+          </div>
+          <button ref={addButton} type="button" className="wisdom-add" disabled={saving || !ready}
+            onClick={() => startEdit(null)}>
+            <Plus size={15} strokeWidth={1.6} /> New reflection
+          </button>
+        </section>
       </dialog>
     </>
   );

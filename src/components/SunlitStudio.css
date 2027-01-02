@@ -1,0 +1,104 @@
+﻿.sunlit-studio {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(215deg, #fff7d977, transparent 48%, #7668440a);
+}
+.sunlit-studio::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* A small repeating grain tile stays still while the light moves. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+  opacity: .085;
+}
+.studio-light {
+  position: absolute;
+  inset: 0;
+  transform-origin: top right;
+  transform: skewX(-32deg);
+}
+/* The gaps between the panes stay in shadow. Light falls off down the wall. */
+.studio-beam {
+  position: absolute;
+  inset-block: 0;
+  left: 20%;
+  width: 23%;
+  background: linear-gradient(90deg,
+    transparent, #fff3c82b 6%, #fff8d99e 13%, #fffcefdb 21%,
+    #fffbe5ba 74%, #fff9dea8 85%, #fff3c82b 95%, transparent);
+  mask-image: linear-gradient(to bottom, #000, #000b 55%, #0005);
+  opacity: .92;
+}
+.studio-beam:nth-child(2) { left: 46%; width: 24%; opacity: .8; }
+.studio-beam:nth-child(3) { left: 73%; width: 33%; opacity: .96; }
+.studio-branch {
+  position: absolute;
+  width: min(21vw, 34svh, 370px);
+  color: #4a5037;
+  opacity: .14;
+  transform-origin: 0 98%;
+  filter: blur(clamp(3px, .55vw, 10px));
+}
+.studio-branch.left { left: -1%; bottom: -2%; }
+.studio-branch.right {
+  right: -2%;
+  top: -12%;
+  transform: rotate(180deg);
+  transform-origin: center;
+  opacity: .048;
+  filter: blur(clamp(6px, 1vw, 16px));
+}
+@media (max-aspect-ratio: 3/4) {
+  .studio-light { transform: skewX(-15deg); }
+}
+@media (max-width: 650px) {
+  .studio-branch { width: 28vw; }
+  .studio-branch.left { bottom: 3%; left: -8%; opacity: .09; }
+  .studio-branch.right { top: -3%; right: -7%; }
+  .studio-beam i:nth-child(n+4) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-light { animation: studio-sun 29s ease-in-out infinite alternate; }
+  .studio-beam { animation: studio-glow 16s ease-in-out infinite alternate; }
+  .studio-beam:nth-child(2) { animation-delay: -9s; animation-duration: 21s; }
+  .studio-beam:nth-child(3) { animation-delay: -5s; animation-duration: 19s; }
+  .studio-branch.left { animation: studio-sway 17s ease-in-out infinite alternate; }
+  .studio-branch.right { animation: studio-sway 23s ease-in-out -9s infinite alternate-reverse; }
+  .studio-light i {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 5px 1px #fff9c8, 0 0 2px #f9dc84;
+    animation: studio-drift linear infinite;
+  }
+  .studio-light i:nth-child(3n) { width: 3px; height: 3px; filter: blur(.7px); }
+  .studio-light i:nth-child(even) { animation-direction: reverse; }
+}
+@keyframes studio-sun {
+  from { translate: -1.4% 0; }
+  to { translate: 2.1% 0; }
+}
+@keyframes studio-glow {
+  0% { opacity: .96; }
+  47% { opacity: .78; }
+  75% { opacity: .91; }
+  100% { opacity: .85; }
+}
+@keyframes studio-sway {
+  0% { rotate: -2deg; }
+  36% { rotate: 1.8deg; }
+  63% { rotate: .4deg; }
+  100% { rotate: 3.4deg; }
+}
+@keyframes studio-drift {
+  0% { opacity: 0; transform: translate(-8px, 42px); }
+  28% { opacity: .83; transform: translate(7px, 15px); }
+  64% { opacity: .56; transform: translate(1px, -19px); }
+  100% { opacity: 0; transform: translate(17px, -52px); }
+}

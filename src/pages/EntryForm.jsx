@@ -1,25 +1,37 @@
-import TaskComplete from '../components/TaskComplete';
-import { useState, useEffect, useRef } from 'react';
-import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import GoalSetting from './GoalSetting';
+import Landscape from './Landscape';
+import IntentionOrbit from '../components/IntentionOrbit';
+import './Orbit.css';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, Navigate, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { fetchLatestGoal, readGoal } from '../lib/goals';
+import { mobileViewport, viewportSize, waitForKeyboard } from '../lib/keyboardViewport';
 import { localDate } from '../lib/localDate';
-import { ChevronLeft, Check, Sun, Sunset, Moon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Quote } from 'lucide-react';
 
-export default function EntryForm({ session }) {
+const targets = { morning: 3, afternoon: 6, evening: 9 };
+
+export default function EntryForm({ session, onDailyComplete }) {
   const { period } = useParams();
   if (!['morning', 'afternoon', 'evening'].includes(period)) {
     return <Navigate to="/" replace />;
   }
-  return <WritingSession key={period} session={session} period={period} />;
+  return <WritingSession key={period} session={session} period={period} onDailyComplete={onDailyComplete} />;
 }
 
-function WritingSession({ session, period }) {
+function WritingSession({ session, period, onDailyComplete }) {
   const navigate = useNavigate();
   const textareaRef = useRef(null);
-  const guideRef = useRef(null);
+  const restingViewport = useRef(null);
+  const blurredAt = useRef(null);
+  const fillRequest = useRef(null);
   const userId = session.user.id;
-  const [goal, setGoal] = useState('');
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [revealing, setRevealing] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [fillError, setFillError] = useState('');
   const pendingWrite = useRef(null);
   const busy = useRef(false);
   const [day, setDay] = useState(localDate);
@@ -27,74 +39,102 @@ function WritingSession({ session, period }) {
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [text, setText] = useState('');
-  const typed = text.normalize('NFC');
   const writingLimit = 2000;
-  const goalTooLong = goal.length > writingLimit;
-  const remainingGoal = goal.startsWith(typed) ? goal.slice(typed.length) : '';
 
-  useEffect(() => {
-    let active = true;
-    fetchLatestGoal(userId).then(({ data, error }) => {
-      if (active) setGoal(error ? '' : readGoal(data).text.trim().normalize('NFC'));
-    });
-    return () => { active = false; };
-  }, [userId]);
+  function cancelFill() {
+    fillRequest.current = null;
+    setFilling(false);
+    setRevealing(false);
+    setFillError('');
+  }
 
-  useEffect(() => {
-    if (guideRef.current && textareaRef.current) {
-      guideRef.current.scrollTop = textareaRef.current.scrollTop;
+  async function fillGoal() {
+    if (busy.current || fillRequest.current) return;
+    const request = {};
+    fillRequest.current = request;
+    setFilling(true);
+    setFillError('');
+    try {
+      const { data, error } = await fetchLatestGoal(userId);
+      if (fillRequest.current !== request || !textareaRef.current) return;
+      if (error && error.code !== 'PGRST116') throw error;
+      const goal = readGoal(data).text.trim().normalize('NFC');
+      if (!goal) {
+        textareaRef.current.blur();
+        setEditingGoal(true);
+      } else if (goal.length > writingLimit) {
+        setFillError('Fill goal supports up to ' + writingLimit + ' characters per repetition.');
+      } else if (goal !== text && (!text.trim() || window.confirm('Replace your current writing with your saved goal?'))) {
+        setText(goal);
+        setRevealing(true);
+      }
+    } catch {
+      if (fillRequest.current === request) setFillError('Could not load your goal. Please try again.');
+    } finally {
+      if (fillRequest.current === request) {
+        fillRequest.current = null;
+        setFilling(false);
+      }
     }
-  }, [text, remainingGoal]);
+  }
 
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const targets = { morning: 3, afternoon: 6, evening: 9 };
-  const target = targets[period] || 3;
+  const target = targets[period];
+  const complete = !loading && !loadFailed && count >= target;
+  const [checkingDay, setCheckingDay] = useState(false);
 
-  const themes = {
-    morning: {
-      title: 'Morning Session',
-      icon: Sun,
-    },
-    afternoon: {
-      title: 'Afternoon Session',
-      icon: Sunset,
-    },
-    evening: {
-      title: 'Evening Session',
-      icon: Moon,
-    },
-  };
-
-  const theme = themes[period] || themes.morning;
-  const PeriodIcon = theme.icon;
-
+  // Only a successful final write can trigger the daily cinematic.
   useEffect(() => {
-    fetchCurrentProgress();
-  }, [period, day]);
+    if (!checkingDay) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function checkDay() {
+      let allDone = false;
+      try {
+        const { data, error } = await supabase.from('entries').select('period,count')
+          .eq('user_id', userId).eq('date', day);
+        allDone = !error && Object.entries(targets).every(([name, required]) =>
+          data?.some(entry => entry.period === name && entry.count >= required)
+        );
+      } catch {
+        // A failed summary read must not turn a successful save into an error.
+      }
+      if (signal.aborted) return;
+      if (allDone && blurredAt.current !== null) {
+        await waitForKeyboard(restingViewport.current, blurredAt.current, signal);
+        if (signal.aborted) return;
+      }
+      setCheckingDay(false);
+      if (allDone) {
+        onDailyComplete();
+        navigate('/', { replace: true });
+      }
+    }
+    checkDay();
+    return () => controller.abort();
+  }, [checkingDay, day, userId, navigate, onDailyComplete]);
 
-  const fetchCurrentProgress = async () => {
+  const fetchCurrentProgress = useCallback(() => {
+    return supabase.from('entries').select('count')
+      .eq('user_id', userId).eq('date', day).eq('period', period).maybeSingle()
+      .then(({ data, error }) => {
+        if (error && error.code !== 'PGRST116') throw error;
+        setCount(data?.count ?? 0);
+      })
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+  }, [period, day, userId]);
+
+  useEffect(() => { fetchCurrentProgress(); }, [fetchCurrentProgress]);
+
+  function retryProgress() {
     setLoading(true);
     setLoadFailed(false);
-    try {
-      const { data, error } = await supabase
-        .from('entries')
-        .select('count')
-        .eq('user_id', session.user.id)
-        .eq('date', day)
-        .eq('period', period)
-        .maybeSingle();
-
-      if (error && error.code !== 'PGRST116') throw error;
-      setCount(data?.count ?? 0);
-    } catch (error) {
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  };
+    return fetchCurrentProgress();
+  }
 
   useEffect(() => {
     const handleBeforeUnload = (e) => {
@@ -112,9 +152,11 @@ function WritingSession({ session, period }) {
     const content = text.trim();
     if (!content || busy.current || count >= target) return;
 
+    cancelFill();
     const today = localDate();
     if (today !== day) {
       pendingWrite.current = null;
+      setLoading(true);
       setDay(today);
       setErrorMessage('A new day has started. Review your writing and submit again.');
       return;
@@ -132,7 +174,12 @@ function WritingSession({ session, period }) {
     busy.current = true;
     setSaving(true);
     setErrorMessage('');
-    textareaRef.current?.focus();
+    if (isLast && mobileViewport()) {
+      blurredAt.current = performance.now();
+      textareaRef.current?.blur();
+    } else {
+      textareaRef.current?.focus();
+    }
     try {
       const { data, error } = await supabase.rpc('save_369_writing', {
         p_date: day,
@@ -145,9 +192,11 @@ function WritingSession({ session, period }) {
       pendingWrite.current = null;
       if (data === null) {
         setErrorMessage('Progress changed on another device. Review the updated session.');
-        await fetchCurrentProgress();
+        await retryProgress();
         return;
       }
+      if (data === target) setCheckingDay(true);
+      setSubmitted(true);
       setCount(data);
       setText('');
     } catch (error) {
@@ -159,142 +208,96 @@ function WritingSession({ session, period }) {
     }
   };
 
-  if (loadFailed) {
-    return <div className="p-4" role="alert">Could not load this session.{' '}
-      <button className="underline" onClick={fetchCurrentProgress}>Try again</button>
-    </div>;
-  }
-
-  if (loading) {
-    return <div className="p-8 text-center text-slate-400 font-normal">Loading session...</div>;
-  }
-
   function confirmLeave() {
     return !saving && (!text.trim() || window.confirm('You have unsaved text. Are you sure you want to leave?'));
-  }
-
-  if (count >= target) {
-    return <TaskComplete title={theme.title + " completed"} detail={`${target} of ${target} repetitions completed today`} />;
   }
 
   const isLast = count + 1 === target;
 
   return (
-    <div className="steps-editor">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            aria-label="Back to dashboard"
-            disabled={saving}
-            onClick={() => {
-              if (confirmLeave()) navigate('/');
-            }}
-            className="p-2 -ml-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors shrink-0 active:scale-95"
-          >
-            <ChevronLeft size={24} strokeWidth={2.5} />
-          </button>
-          <div className="flex items-center gap-2">
-            <PeriodIcon size={26} className="text-neutral-900" strokeWidth={2.5} />
-            <h2 className="text-2xl font-normal capitalize text-slate-900">{theme.title}</h2>
-          </div>
-        </div>
+    <div className="intention" data-period={period}>
+      <Landscape period={period} />
+      {editingGoal && <GoalSetting session={session} onDismiss={() => setEditingGoal(false)} />}
+      <header className="intention-header">
+        <button type="button" aria-label="Back to dashboard" disabled={saving}
+          onClick={() => { if (confirmLeave()) navigate('/'); }}>
+          <ArrowLeft size={22} strokeWidth={1.5} />
+        </button>
+        <h1>{period} session</h1>
+      </header>
+      <div className="intention-stage">
+        {loadFailed ? (
+          <p role="alert">Could not load this session.{' '}
+            <button className="underline" onClick={retryProgress}>Try again</button>
+          </p>
+        ) : loading ? (
+          <p role="status">Loading session...</p>
+        ) : (
+          <>
+            <IntentionOrbit target={target} count={count} pending={checkingDay} />
+            {complete ? !checkingDay && (
+              <section className="intention-finish" role="status">
+                <h2>Your circle is complete.</h2>
+                <p>{target} of {target} repetitions completed today</p>
+                <Link to="/">Return to Home <ArrowRight size={18} /></Link>
+              </section>
+            ) : (
+              <form onSubmit={handleSubmit} className="steps-writing-panel">
+                {errorMessage && <p role="alert">{errorMessage}</p>}
+                {fillError && <p role="alert">{fillError}</p>}
+                <div className="steps-writing-field">
+                  <textarea
+                    className={revealing ? 'affirmation-reveal' : undefined}
+                    onAnimationEnd={() => setRevealing(false)}
+                    aria-label="Your writing"
+                    maxLength={writingLimit}
+                    onFocus={event => {
+                      if (busy.current && isLast && mobileViewport()) {
+                        event.currentTarget.blur();
+                        return;
+                      }
+                      restingViewport.current = viewportSize();
+                    }}
+                    readOnly={saving}
+                    ref={textareaRef}
+                    value={text}
+                    onChange={event => {
+                      cancelFill();
+                      setText(event.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        handleSubmit();
+                      }
+                    }}
+                    enterKeyHint={isLast ? "done" : "send"}
+                    placeholder="Write your affirmation..."
+                    required
+                  />
+                </div>
 
-        <span className="text-sm text-neutral-600 tabular-nums">
-          {count + 1} / {target}
-        </span>
-      </div>
-
-      {/* Progress dashes only */}
-      <div className="flex items-center gap-1.5 px-0.5">
-        {Array.from({ length: target }).map((_, i) => (
-          <div
-            key={i}
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              i < count
-                ? 'bg-neutral-900'
-                : 'bg-slate-200'
-            }`}
-            style={{ flex: 1 }}
-          />
-        ))}
-      </div>
-
-      {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
-      <div className="steps-editor">
-        <form onSubmit={handleSubmit} className="steps-writing-panel">
-          <div className="steps-writing-field steps-guided-field">
-            {goal && <p id="writing-goal" className="sr-only">Goal to retype: {goal}</p>}
-            <div ref={guideRef} className="steps-writing-guide" aria-hidden="true">
-              {remainingGoal && <><span>{text}</span>{remainingGoal}</>}
-            </div>
-            <textarea
-              aria-describedby={goal ? 'writing-goal' : undefined}
-              onScroll={(event) => {
-                if (guideRef.current) guideRef.current.scrollTop = event.currentTarget.scrollTop;
-              }}
-              aria-label="Your writing"
-              maxLength={writingLimit}
-              readOnly={saving}
-              ref={textareaRef}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-              enterKeyHint={isLast ? "done" : "send"}
-              placeholder={goal ? undefined : "Type your manifestation here..."}
-              required
-            />
-          </div>
-
-          {goalTooLong && (
-            <p id="goal-fill-limit" className="mx-4 mb-3 text-sm text-slate-600">
-              Fill goal supports up to {writingLimit} characters per repetition.
-            </p>
-          )}
-          <div className="steps-writing-footer">
-            <span className="steps-writing-hint">Shift + Enter for a new line</span>
-            {goal && (
-              <button
-                type="button"
-                className="steps-writing-submit"
-                disabled={saving || text === goal || goalTooLong}
-                aria-describedby={goalTooLong ? 'goal-fill-limit' : undefined}
-                onClick={() => setText(goal)}
-              >
-                Fill goal
-              </button>
+                <div className="steps-writing-footer">
+                  <span className="steps-writing-hint">Shift + Enter for a new line</span>
+                  <button type="button" className="affirmation-action" title="Fill goal" aria-label="Fill goal"
+                    disabled={saving || filling} onClick={fillGoal}>
+                    <Quote size={21} strokeWidth={1.6} aria-hidden="true" />
+                  </button>
+                  <button type="submit" className="affirmation-action"
+                    title={isLast ? 'Complete session' : 'Submit affirmation'}
+                    aria-label={saving ? 'Saving affirmation' : isLast ? 'Complete session' : 'Submit affirmation'}
+                    disabled={saving || !text.trim()}
+                    onPointerDown={event => event.preventDefault()}
+                    onMouseDown={event => event.preventDefault()}>
+                    <ArrowUp size={22} strokeWidth={1.6} aria-hidden="true"
+                      className={submitted ? 'affirmation-sent' : undefined}
+                      onAnimationEnd={() => setSubmitted(false)} />
+                  </button>
+                </div>
+              </form>
             )}
-            <button
-              type="submit"
-              disabled={saving || !text.trim()}
-              onPointerDown={(e) => {
-                // Prevent tapping the submit button from blurring textarea / hiding keyboard
-                e.preventDefault();
-              }}
-              onMouseDown={(e) => e.preventDefault()}
-              className="steps-writing-submit"
-            >
-              {saving ? (
-                <span>Saving...</span>
-              ) : isLast ? (
-                <>
-                  <span>Complete Session</span>
-                  <Check size={20} strokeWidth={3} />
-                </>
-              ) : (
-                <>
-                  <span>Submit #{count + 1}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+          </>
+        )}
       </div>
     </div>
   );

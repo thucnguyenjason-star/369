@@ -1,0 +1,66 @@
+html.universe-locked, html.universe-locked body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.universe-locked .universe { touch-action: none; }
+.universe {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse farthest-corner, #344b60, #142033 83%);
+}
+.universe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffdfaa22, transparent min(46dvh, 47vw));
+}
+.universe svg {
+  position: relative;
+  width: min(100%, var(--universe-size, min(100dvh, 100vw)));
+  max-height: 100%;
+  overflow: visible;
+}
+.universe-number {
+  letter-spacing: 3px;
+  font: 51px Georgia, 'Times New Roman', serif;
+  fill: #f3e9d4;
+  filter: drop-shadow(0 0 14px #fff0c84d);
+}
+.universe-caption {
+  font: 600 9px Arial, sans-serif;
+  letter-spacing: 3.75px;
+  fill: #d6cfc2;
+}
+.universe-wave, .universe-particle { transform-origin: 178px 178px; }
+.universe-particle {
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+}
+.universe-wave { fill: none; stroke: #f3e9d4; stroke-width: 1; opacity: .04; transform: scale(1.37); }
+.universe-wave.secondary { opacity: 0; }
+.universe { animation: universe-exit ease-in-out forwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .universe::before { animation: universe-breathe 7s ease-in-out infinite alternate; }
+  .universe-wave { animation: universe-expand 9s linear -5.5s infinite; }
+  .universe-wave.secondary { animation-delay: -1s; }
+  .universe-particle { animation-name: universe-turn; animation-timing-function: linear; animation-iteration-count: infinite; }
+}
+/* The transparent layer remains the skip target through the Home reveal. */
+.universe[data-launch=true] { animation-name: awakening-exit; }
+@keyframes awakening-exit {
+  0% { opacity: 1; }
+  25.925926%, 100% { opacity: 0; } /* 700ms of the 2700ms landscape transition */
+}
+@keyframes universe-exit { to { opacity: 0; } }
+@keyframes universe-breathe { from { opacity: .65; } to { opacity: 1; } }
+@keyframes universe-turn { to { transform: rotate(360deg); } }
+@keyframes universe-expand {
+  0% { transform: scale(1); opacity: 0; }
+  45% { opacity: .055; }
+  100% { transform: scale(1.6); opacity: 0; }
+}

@@ -1,0 +1,125 @@
+﻿html:has(.goal-veil[open]) { overflow: hidden; }
+.goal-veil {
+  --paper: #fff9ebd9;
+  --field: #fffdf436;
+  --rule: #ffffff91;
+  --accent: #405f56;
+  --on-accent: #fffbed;
+  --goal-ink: #254542;
+  --room: calc(var(--goal-height) - max(12px, var(--safe-top)) - max(12px, var(--safe-bottom)));
+  position: fixed;
+  container: goal-space / size;
+  inset: auto;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  padding: max(12px, var(--safe-top)) max(14px, var(--safe-right))
+    max(12px, var(--safe-bottom)) max(14px, var(--safe-left));
+  border: 0;
+  background: transparent;
+  color: var(--goal-ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.goal-veil[open] { display: flex; }
+.goal-veil::backdrop {
+  background: #091d2a38;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+:is([data-time=afternoon], [data-period=afternoon]) .goal-veil {
+  --paper: #fff3d9db;
+  --goal-ink: #384330;
+  --accent: #566346;
+}
+:is([data-time=evening], [data-period=evening]) .goal-veil {
+  --paper: #162745d9;
+  --field: #b9d9ff0d;
+  --rule: #e0efff44;
+  --goal-ink: #fff7e7;
+  --accent: #e1eaf7;
+  --on-accent: #192c48;
+}
+.goal-glass {
+  margin: auto;
+  flex: none;
+  width: min(100%, 420px);
+  text-align: center;
+  padding: clamp(20px, 3.5vw, 30px);
+  border: 1px solid var(--rule);
+  border-radius: 27px;
+  background: var(--paper);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  box-shadow: 0 18px 65px #081c331f, inset 0 1px #ffffff26;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.goal-glass header > svg { margin: 0 auto 19px; }
+.goal-glass header p { font: 500 10px/1.5 system-ui; letter-spacing: .32em; opacity: .8; }
+.goal-glass h2:focus { outline: none; }
+.goal-glass h2 { font: italic 400 clamp(32px, 5vw, 40px)/1.2 var(--serif); letter-spacing: -.025em; margin: 6px 0; }
+.goal-glass header span { opacity: .87; }
+.goal-glass textarea {
+  display: block;
+  width: 100%;
+  height: clamp(112px, calc(var(--goal-height) * .19), 175px);
+  background: var(--field);
+  color: inherit;
+  caret-color: var(--accent);
+  margin: 22px 0 0;
+  border: none;
+  border-radius: 15px;
+  padding: 15px;
+  resize: none;
+  font: 400 clamp(19px, 2vw, 23px)/1.5 var(--serif);
+}
+.goal-glass textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+}
+.goal-glass footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 14px;
+  margin-top: 18px;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.goal-glass footer span {
+  text-align: left;
+  font: 400 12px/1.45 var(--serif);
+  opacity: .75;
+  margin-right: auto;
+}
+.goal-glass button { color: inherit; }
+.goal-glass footer button {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.goal-glass footer button[type=submit] { background: var(--accent); color: var(--on-accent); }
+.goal-glass footer button:disabled { opacity: .48; }
+.goal-glass > p { margin-top: 14px; }
+.goal-veil[data-compact=true] .goal-glass { padding: 12px 18px; }
+.goal-veil[data-compact=true] header > svg { margin-bottom: 4px; }
+.goal-veil[data-compact=true] h2 { font-size: 28px; margin: 2px 0; }
+.goal-veil[data-compact=true] textarea { margin-top: 10px; height: clamp(62px, calc(var(--room) - 206px), 115px); padding: 8px 12px; }
+.goal-veil[data-compact=true] footer { margin-top: 9px; padding-top: 7px; }
+@container goal-space (max-height: 265px) {
+  .goal-veil[data-compact=true] .goal-glass { padding: 8px 14px; }
+  .goal-veil[data-compact=true] header { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+  .goal-veil[data-compact=true] header svg { grid-row: 1 / 4; margin: 0 8px 0 0; }
+  .goal-veil[data-compact=true] h2 { font-size: 23px; }
+  .goal-veil[data-compact=true] textarea { margin-top: 4px; height: clamp(54px, calc(var(--room) - 156px), 90px); }
+  .goal-veil[data-compact=true] footer { margin-top: 4px; padding-top: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-veil[open] .goal-glass { animation: goal-arrive 350ms ease-out both; }
+  .goal-veil[open]::backdrop { animation: goal-dim 350ms ease-out both; }
+}
+@keyframes goal-arrive { from { opacity: 0; transform: scale(.965); } }
+@keyframes goal-dim { from { opacity: 0; } }

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
+import Universe from './components/Universe';
 import Layout from './components/Layout';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
@@ -12,7 +13,10 @@ import GratefulForm from './pages/GratefulForm';
 
 function App() {
   const [session, setSession] = useState(null);
+  const [sequence, setSequence] = useState('launch');
   const [loading, setLoading] = useState(true);
+
+  const playDaily = useCallback(() => setSequence('daily'), []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -29,26 +33,34 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-slate-500">Loading...</div>;
-  }
-
+  const awakening = sequence === 'launch';
   return (
     <BrowserRouter>
-      <Routes>
-        {!session ? (
-          <Route path="*" element={<Auth />} />
-        ) : (
-          <Route path="/" element={<Layout />}>
-            <Route index element={<Dashboard session={session} />} />
-            <Route path="history" element={<History session={session} />} />
-            <Route path="goal" element={<><Dashboard session={session} /><GoalSetting session={session} /></>} />
-            <Route path="entry/:period" element={<EntryForm session={session} />} />
-            <Route path="grateful" element={<GratefulForm session={session} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        )}
-      </Routes>
+      {sequence && <Universe sequence={sequence} onExited={() => setSequence(null)} />}
+      <div inert={!!sequence}>
+        <Routes>
+          {(session || loading || awakening) && (
+            <Route path="/" element={<Layout />}>
+              <Route element={
+                <Dashboard session={session} awakening={awakening}>
+                  {!loading && !session && <Auth />}
+                </Dashboard>
+              }>
+                <Route index element={null} />
+                {session && <Route path="goal" element={<GoalSetting session={session} />} />}
+              </Route>
+              {session && (
+                <>
+                  <Route path="history" element={<History session={session} />} />
+                  <Route path="entry/:period" element={<EntryForm session={session} onDailyComplete={playDaily} />} />
+                  <Route path="grateful" element={<GratefulForm session={session} />} />
+                </>
+              )}
+            </Route>
+          )}
+          <Route path="*" element={loading ? null : session ? <Navigate to="/" replace /> : <Auth />} />
+        </Routes>
+      </div>
     </BrowserRouter>
   );
 }

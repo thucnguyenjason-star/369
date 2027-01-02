@@ -1,52 +1,131 @@
-.steps-dashboard > .steps-section, .steps-quote-spot { grid-area: 2 / 1; }
-.steps-quote-spot {
-  align-self: center;
-  justify-self: center;
-  width: min(38rem, calc(100% - 6.5rem));
-  text-align: center;
-  pointer-events: none;
-  color: #111;
-  text-shadow: 0 0 2px white, 0 0 7px white, 0 0 15px white;
+﻿.steps-quote-spot { cursor: pointer; }
+.steps-quote-spot .reflection-label { display: inline-grid; place-items: center; min-height: 44px; }
+html:has(.wisdom-veil[open]) { overflow: hidden; }
+.wisdom-veil {
+  --book: #fff9ebdc;
+  --ink: #254542;
+  --line: #2545422b;
+  --sheet: #ffffff4a;
+  --edge: #ffffff88;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  padding: max(14px, var(--safe-top)) max(14px, var(--safe-right))
+    max(14px, var(--safe-bottom)) max(14px, var(--safe-left));
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
 }
-.steps-quote-spot blockquote {
-  font-size: clamp(.95rem, 1.65vw, 1.3rem);
-  font-style: italic;
-  line-height: 1.45;
+[data-time=afternoon] .wisdom-veil {
+  --book: #fff3d9df;
+  --ink: #384330;
+  --line: #3843302b;
+}
+[data-time=evening] .wisdom-veil {
+  --book: #162745dc;
+  --ink: #fff7e7;
+  --line: #e0efff35;
+  --sheet: #b9d9ff12;
+  --edge: #e0efff3b;
+}
+.wisdom-veil[open] { display: flex; }
+.wisdom-veil::backdrop {
+  background: #091d2a38;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.wisdom-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  padding: 23px clamp(14px, 3vw, 24px) 18px;
+  width: min(100%, 480px);
+  max-height: min(100%, 620px);
+  overflow: auto;
+  border-radius: 27px;
+  border: 1px solid var(--edge);
+  background: var(--book);
+  box-shadow: 0 18px 65px #081c3324;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  font-size: 14px;
+}
+.wisdom-book button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+}
+.wisdom-book button:disabled { opacity: .45; }
+.wisdom-book button:not(:disabled):hover { background: var(--sheet); text-decoration: none; }
+.wisdom-close { position: absolute; right: 10px; top: 10px; }
+.wisdom-book header { text-align: center; padding-bottom: 21px; }
+.wisdom-book header svg { margin: 0 auto 16px; }
+.wisdom-book header p { font: 500 10px/1.5 system-ui; letter-spacing: .3em; }
+.wisdom-book h2 { font: italic 400 clamp(28px, 4vw, 34px)/1.2 var(--serif); margin: 6px 0; letter-spacing: -.025em; }
+.wisdom-book h2:focus { outline: none; }
+.wisdom-book header span { opacity: .86; }
+.wisdom-book > p { padding: 10px 0; }
+.wisdom-list { scrollbar-width: thin; overflow: auto; overscroll-behavior: contain; }
+.wisdom-list li {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr) auto auto;
+  align-items: start;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.wisdom-list li::before { content: '“'; font: bold 25px var(--serif); opacity: .35; padding-top: 6px; }
+.wisdom-list p {
+  font: italic 400 clamp(18px, 2vw, 21px)/1.48 "Times New Roman", serif;
+  padding: 7px 4px 7px 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.steps-quote-controls { display: flex; align-items: center; justify-content: center; gap: .25rem; }
-.steps-quote-add {
-  grid-area: 3 / 1;
-  justify-self: start;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  margin-left: -10px;
-  filter: drop-shadow(0 0 4px white);
+.wisdom-book .wisdom-add {
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  margin-top: 12px;
+  height: 48px;
 }
-.steps-quote-controls button, .steps-quote-heading button, .steps-quote-list button {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-}
-.steps-quote-heading { display: flex; justify-content: space-between; align-items: center; }
-.steps-quote-heading h2 { font-size: 1.4rem; }
-.steps-quote-dialog label { display: block; margin-block: .8rem .3rem; }
-.steps-quote-dialog textarea {
+.wisdom-editor { display: grid; flex: none; grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.wisdom-editor form { overflow: hidden; min-height: 0; }
+.wisdom-editor textarea {
+  display: block;
   width: 100%;
-  padding: .6rem;
-  border: 1px solid var(--steps-border);
-  border-radius: 6px;
-  resize: vertical;
+  resize: none;
+  padding: 12px;
+  background: var(--sheet);
+  border-radius: 14px;
+  font: 400 19px/1.5 var(--serif);
 }
-.steps-quote-dialog .steps-quote-controls { justify-content: end; }
-.steps-quote-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: .2rem;
-  border-top: 1px solid var(--steps-border);
-  padding-block: .25rem;
+.wisdom-editor textarea:focus { outline: 1px solid var(--line); outline-offset: -1px; }
+.wisdom-editor form > div { display: flex; justify-content: end; gap: 6px; padding-top: 10px; }
+.wisdom-editor button[type=submit] { background: var(--ink); color: var(--book); }
+.wisdom-editor button[type=submit]:enabled:hover { background: var(--ink); }
+[data-writing=true] .wisdom-editor { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+[data-writing=true] .wisdom-add { display: none; }
+[data-compact=true] .wisdom-book { padding-block: 10px; }
+[data-compact=true] .wisdom-book header { padding: 4px 36px 12px; }
+[data-compact=true] .wisdom-book h2 { font-size: 24px; }
+[data-compact=true] .wisdom-book header :is(svg, span) { display: none; }
+[data-compact=true] [data-writing=true] .wisdom-list { display: none; }
+[data-compact=true] .wisdom-editor textarea { height: 86px; }
+@media (prefers-reduced-motion: no-preference) {
+  .wisdom-veil[open] .wisdom-book { animation: wisdom-open 350ms ease-out both; }
+  .wisdom-veil[open]::backdrop { animation: wisdom-dim 350ms ease-out both; }
+  .wisdom-editor { transition: grid-template-rows .3s ease, opacity .25s ease, visibility 0s .3s; }
+  [data-writing=true] .wisdom-editor { transition-delay: 0s; }
 }
-.steps-quote-list p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes wisdom-open { from { transform: scale(.966); opacity: 0; } }
+@keyframes wisdom-dim { from { opacity: 0; backdrop-filter: blur(0); } }
